@@ -1490,7 +1490,7 @@ const frasesAPI = {
 /* ============================================================
    EXTRAS: más APIs, memes, modelos de IA y 50 funciones
    ============================================================ */
-const J  = u => fetch(u).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+const J  = u => { const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 8000); return fetch(u, { signal: ac.signal }).then(r => { clearTimeout(t); if (!r.ok) throw new Error(r.status); return r.json(); }); };
 const I  = (label, placeholder, value) => ({ label, placeholder, value });
 const O  = (label, ...options) => ({ label, options });
 const enc = encodeURIComponent;
@@ -1674,7 +1674,7 @@ const APIS = [
 
   // ---- Animales ----
   ap('z', 'dog', 'cruelty_free', 'Perritos', 'Un perrito aleatorio (dog.ceo).', [], async () => ({ img: (await J('https://dog.ceo/api/breeds/image/random')).message })),
-  ap('z', 'cat', 'sound_detection_dog_barking', 'Gatitos', 'Un gatito aleatorio (TheCatAPI).', [], async () => ({ img: (await J('https://api.thecatapi.com/v1/images/search'))[0].url })),
+  ap('z', 'cat', 'sound_detection_dog_barking', 'Gatitos', 'Un gatito aleatorio (cataas.com, sin key).', [], async () => ({ img: `https://cataas.com/cat?${rnd(1, 99999)}` })),
   ap('z', 'fox', 'pest_control_rodent', 'Zorritos', 'Un zorro aleatorio.', [], async () => ({ img: (await J('https://randomfox.ca/floof/')).image })),
   ap('z', 'duck', 'flutter_dash', 'Patitos', 'Un pato aleatorio.', [], async () => ({ img: (await J('https://random-d.uk/api/v2/random')).url })),
   ap('z', 'catfact', 'psychology_alt', 'Datos de gatos', 'Un dato curioso sobre gatos.', [], async () => ({ t: pick([
@@ -2149,7 +2149,50 @@ const APIS2 = [
   ap('w', 'repos', 'folder_code', 'Repos de GitHub', 'Los últimos repositorios de un usuario.', [I('Usuario', 'torvalds')],
     async u => { const d = await J(`https://api.github.com/users/${enc(u || 'torvalds')}/repos?per_page=6&sort=updated`); return { t: d.map(r => `⭐${r.stargazers_count} ${r.name}${r.description ? ' — ' + r.description.slice(0, 60) : ''}`).join('\n') }; }),
   ap('w', 'npm', 'inventory_2', 'Paquete de npm', 'Versión y descripción de un paquete.', [I('Paquete', 'react')],
-    async p => { const d = await J(`https://registry.npmjs.org/${enc(p || 'react')}/latest`); const description = await translateText(d.description || 'Sin descripción'); return { t: `${d.name}@${d.version}\n${description}\nLicencia: ${d.license || '—'}` }; })
+    async p => { const d = await J(`https://registry.npmjs.org/${enc(p || 'react')}/latest`); const description = await translateText(d.description || 'Sin descripción'); return { t: `${d.name}@${d.version}\n${description}\nLicencia: ${d.license || '—'}` }; }),
+
+  /* ============================================================
+     APIs AÑADIDAS DE apisgratis.com (sin auth, sin key)
+     ============================================================ */
+  // ---- Frases y datos ----
+  ap('t', 'adviceslip', 'lightbulb', 'Consejo al azar', 'Consejo breve desde adviceslip.com.', [], async () => { const d = await J('https://api.adviceslip.com/advice'); return { t: d.slip.advice }; }),
+  ap('t', 'zenquotes', 'format_quote', 'Cita célebre', 'Cita aleatoria con autor desde zenquotes.io.', [], async () => { const d = await J('https://zenquotes.io/api/random'); return { t: `"${d[0].q}" — ${d[0].a}` }; }),
+  ap('t', 'kanyerest', 'mic', 'Frase de Kanye', 'Cita aleatoria de kanye.rest.', [], async () => { const d = await J('https://api.kanye.rest'); return { t: d.quote }; }),
+  ap('t', 'geekjokes', 'code', 'Chiste geek', 'Chiste de programación desde geek-jokes API.', [], async () => { const d = await J('https://geek-jokes.sameerkumar.website/api'); return { t: d }; }),
+  ap('t', 'tronalddump', 'thumb_down', 'Frase polémica', 'Cita aleatoria del archivo de Trump.', [], async () => { const d = await J('https://api.tronalddump.io/random/quote'); return { t: d.value }; }),
+
+  // ---- Anime y personajes ----
+  ap('a', 'scryfall', 'credit_card', 'Carta de Magic', 'Carta aleatoria de Magic: The Gathering.', [], async () => { const d = await J('https://api.scryfall.com/cards/random'); return { t: `${d.name} · ${d.type_line}\n${(d.oracle_text || '').slice(0, 200)}`, img: d.image_uris?.normal }; }),
+  ap('a', 'pokemontcg', 'pets', 'Carta Pokémon TCG', 'Carta aleatoria del juego de cartas Pokémon.', [], async () => { const d = await J('https://api.pokemontcg.io/v2/cards?pageSize=1'); const c = d.data[0]; return { t: `${c.name} · ${c.series}`, img: c.images.small }; }),
+
+  // ---- Animales ----
+  ap('z', 'dogfacts', 'pest_control_rodent', 'Dato de perros', 'Un dato curioso sobre perros.', [], async () => { const d = await J('https://dog-api.kinduff.com/api/facts'); return { t: d.facts[0] }; }),
+  ap('z', 'placebear', 'nature', 'Oso placeholder', 'Imagen de oso de placebear.com.', [I('Ancho', '300'), I('Alto', '300')], async (w, h) => ({ img: `https://placebear.com/${w || 300}/${h || 300}` })),
+  ap('z', 'httpcat', 'pet', 'Gato HTTP', 'Imagen de gato según código HTTP.', [I('Código', '404', '404')], async c => ({ img: `https://http.cat/${c || 404}.jpg` })),
+  ap('z', 'httpdog', 'pet', 'Perro HTTP', 'Imagen de perro según código HTTP.', [I('Código', '404', '404')], async c => ({ img: `https://http.dog/${c || 404}.jpg` })),
+  ap('z', 'placedog', 'pets', 'Perro placeholder', 'Imagen de perro de placedog.net.', [I('Ancho', '300'), I('Alto', '300')], async (w, h) => ({ img: `https://placedog.net/${w || 300}/${h || 300}` })),
+  ap('z', 'fishwatch', 'dolphin', 'Especie marina', 'Información de una especie marina (FishWatch).', [I('Especie', 'atlantico-salmon')], async s => { const d = await J(`https://www.fishwatch.gov/api/species/${s || 'atlantico-salmon'}`); const f = d[0]; return { t: `${f.SpeciesName}\n${(f.Description || '').slice(0, 300)}`, img: f.ImageGallery?.[0]?.ImageURL }; }),
+
+  // ---- Mundo y utilidades ----
+  ap('w', 'countapi', 'counter', 'Contador de visitas', 'Contador simple desde countapi.xyz.', [I('Espacio', 'tsuki'), I('Clave', 'visitas')], async (ns, k) => { const d = await J(`https://api.countapi.xyz/hit/${ns}/${k}`); return { t: `Valor: ${d.value}` }; }),
+  ap('w', 'jsonplaceholder', 'description', 'Post al azar', 'Post ficticio de JSONPlaceholder.', [], async () => { const d = await J('https://jsonplaceholder.typicode.com/posts/1'); return { t: `${d.title}\n${d.body.slice(0, 300)}` }; }),
+  ap('w', 'httpbin', 'network_check', 'Datos de petición', 'Muestra tu IP y headers (httpbin.org).', [], async () => { const d = await J('https://httpbin.org/get'); return { t: `IP: ${d.origin}\nUA: ${(d.headers || {}['User-Agent'])}` }; }),
+  ap('w', 'fakerapi', 'person_add', 'Usuario ficticio', 'Datos de persona generados (fakerapi.it).', [], async () => { const d = await J('https://fakerapi.it/api/v1/users'); const u = d.data[0]; return { t: `${u.firstname} ${u.lastname}\n${u.email}\n${u.address.city}, ${u.address.country}`, img: u.image }; }),
+
+  // ---- Libros ----
+  ap('r', 'bibleapi', 'menu_book', 'Versículo bíblico', 'Versículo de la Biblia (bible-api.com).', [I('Referencia', 'juan 3:16')], async r => { const d = await J(`https://bible-api.com/${enc(r || 'juan 3:16')}`); return { t: `${d.reference}\n${d.text.slice(0, 300)}` }; }),
+  ap('r', 'quran', 'menu_book', 'Versículo del Corán', 'Versículo aleatorio del Corán (alquran.cloud).', [], async () => { const d = await J('https://api.alquran.cloud/ayah/random'); return { t: `${d.data.surah.englishName} ${d.data.numberInSurah}: ${d.data.text.slice(0, 200)}` }; }),
+  ap('r', 'poetrydb', 'book', 'Poema', 'Poema de Emily Dickinson (PoetryDB).', [], async () => { const d = await J('https://poetrydb.org/author/Emily%20Dickinson'); const p = pick(d); return { t: `${p.title}\n${(p.lines || []).join(' ')}` }; }),
+
+  // ---- Clima y espacio ----
+  ap('p', 'usweather', 'partly_cloudy_day', 'Clima EE. UU.', 'Clima del Servicio Meteorológico de EE. UU.', [I('Punto (lat,lon)', '40.7128,-74.0060')], async c => { const [lat, lon] = (c || '40.7128,-74.0060').split(','); const p = await J(`https://api.weather.gov/points/${lat.trim()},${lon.trim()}`); const forecast = await J(p.properties.forecast); const per = forecast.properties.periods[0]; return { t: `${per.name}: ${per.temperature}°${per.temperatureUnit} · ${per.shortForecast}` }; }),
+
+  /* APIs adicionales sin auth (apisgratis.com) */
+  ap('m', 'chucknorris', 'sentiment_very_satisfied', 'Chiste Chuck Norris', 'Chiste aleatorio de Chuck Norris (api.chucknorris.io).', [], async () => { const d = await J('https://api.chucknorris.io/jokes/random'); return { t: d.value }; }),
+  ap('m', 'publicapis', 'list', 'Directorio de APIs públicas', 'Una API pública aleatoria del directorio publicapis.org.', [], async () => { const d = await J('https://api.publicapis.org/entries'); const e = pick(d.entries); return { t: `${e.API}\n${e.Description}\n${e.Link}` }; }),
+  ap('t', 'dadjokes', 'face_6', 'Chistes de papá', 'Chiste aleatorio de icanhazdadjoke.com.', [], async () => { const res = await fetch('https://icanhazdadjoke.com/', { headers: { Accept: 'application/json' } }); if (!res.ok) throw 0; const d = await res.json(); return { t: d.joke }; }),
+  ap('z', 'shibe', 'pets', 'Shibe inu aleatorio', 'Foto de shibe inu (shibe.online).', [], async () => { const d = await J('http://shibe.online/api/shibes?count=1'); return { img: d[0] }; }),
+  ap('z', 'catfact', 'psychology_alt', 'Dato de gatos', 'Dato curioso sobre gatos (meowfacts).', [], async () => { const d = await J('https://meowfacts.herokuapp.com/'); return { t: d.data[0] }; })
 ];
 
 /* ---------- 65 funciones locales ---------- */
@@ -2266,6 +2309,651 @@ const FUNCS2 = [
     (c, r, y) => { const m = num(c) * (1 + num(r) / 1200) ** (12 * num(y)); return `Monto final: $${m.toFixed(2)}\nGanancia: $${(m - num(c)).toFixed(2)}`; })
 ];
 
+/* ============================================================
+   50 FUNCIONES NUEVAS: utilidades prácticas, conversores y generadores
+   ============================================================ */
+const FUNCS3 = [
+  // ---- Texto y códigos (10) ----
+  L('x', 'rot13', 'text_rotation', 'Cifrado ROT13', 'Cifra o descifra texto desplazando el alfabeto 13 posiciones.', [TX],
+    t => (t || 'hola mundo').replace(/[a-z]/gi, c => String.fromCharCode((c <= 'Z' ? 90 : 122) >= (c = c.charCodeAt(0) + 13) ? c : c - 26))),
+  L('x', 'leet', 'code', 'Lenguaje leet (1337)', 'Convierte texto a lenguaje hacker.', [TX, O('Nivel', 'Suave', 'Medio', 'Extremo')],
+    (t, n) => { const s = { a:'4', e:'3', i:'1', o:'0', s:'5', t:'7' }; const m = n === 'Suave' ? s : n === 'Medio' ? { ...s, l:'1', z:'2', g:'6', b:'8' } : { ...s, l:'1', z:'2', g:'6', b:'8', c:'(' }; return [...(t || 'hacker')].map(c => m[c.toLowerCase()] || c).join(''); }),
+  L('x', 'emails', 'email', 'Extraer correos', 'Extrae todas las direcciones de email de un texto.', [TX],
+    t => { const r = (t || '').match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g); return r ? r.join('\n') : 'No se encontraron correos'; }),
+  L('x', 'urls', 'link', 'Extraer enlaces', 'Extrae todas las URLs de un texto.', [TX],
+    t => { const r = (t || '').match(/https?:\/\/[^\s]+/g); return r ? r.join('\n') : 'No se encontraron enlaces'; }),
+  L('x', 'telefono', 'phone', 'Formatear teléfono', 'Formatea un número de teléfono internacional.', [I('Número', '+34 600 000 000'), O('País', 'España', 'México', 'EE. UU.', 'Internacional')],
+    (n, p) => { const d = (n || '').replace(/\D/g, ''); if (p === 'España') return `+34 ${d.slice(-9).match(/.{1,3}/g)?.join(' ') || d}`; if (p === 'México') return `+52 ${d.slice(-10)}`; if (p === 'EE. UU.') return `+1 (${d.slice(-10, -7)}) ${d.slice(-7, -4)}-${d.slice(-4)}`; return d; }),
+  L('x', 'dni', 'badge', 'DNI/NIE español', 'Genera un DNI o NIE español válido con letra de control.', [O('Tipo', 'DNI', 'NIE')],
+    t => { const nums = Math.floor(Math.random() * 99999999).toString().padStart(8, '0'); const letras = 'TRWAGMYFPDXBNJZSQVHLCKE'; const letra = letras[parseInt(nums) % 23]; return t === 'NIE' ? `X${nums}${letra}` : `${nums}${letra}`; }),
+  L('x', 'emailval', 'mark_email_read', 'Validar email', 'Comprueba si un correo tiene formato válido.', [I('Email', 'usuario@correo.com')],
+    e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e || '') ? '✅ Email válido' : '❌ Email inválido'),
+  L('x', 'hash', 'fingerprint', 'Hash simple (djb2)', 'Calcula un hash numérico de un texto (local, no se envía).', [TX],
+    t => { let h = 5381; for (const c of (t || 'hola')) h = ((h << 5) + h + c.charCodeAt(0)) | 0; return `Hash: ${h > 0 ? h : h + 4294967296}`; }),
+  L('x', 'textoalfabeto', 'abc', 'Texto a posiciones alfabéticas', 'Convierte cada letra a su número (A=1, B=2…).', [TX],
+    t => [...(t || 'hola').toUpperCase()].map(c => /[A-Z]/.test(c) ? c.charCodeAt(0) - 64 : c).join(' ')),
+
+  // ---- Generadores (10) ----
+  L('g', 'iban', 'account_balance', 'IBAN aleatorio', 'Genera un IBAN con formato válido (solo pruebas).', [O('País', 'ES', 'DE', 'FR', 'IT', 'GB')],
+    p => { const body = Array.from({ length: 20 }, () => Math.floor(Math.random() * 10)).join(''); return `${p}${body}`; }),
+  L('g', 'tarjeta', 'credit_card', 'Tarjeta de prueba', 'Genera número de tarjeta con formato válido (solo pruebas, no real).', [O('Marca', 'Visa', 'MasterCard', 'Amex')],
+    m => { let p = m === 'Amex' ? '3' + Math.floor(Math.random() * 9) : m === 'Visa' ? '4' : '5'; p += Array.from({ length: m === 'Amex' ? 13 : 15 }, () => Math.floor(Math.random() * 10)).join(''); return p; }),
+  L('g', 'curp', 'id_card', 'CURP (México)', 'Genera un CURP con estructura válida (solo pruebas).', [I('Nombres', 'Juan'), I('Apellidos', 'Pérez García'), I('Fecha', '1990-01-15'), O('Sexo', 'Hombre', 'Mujer'), I('Estado', 'AS')],
+    (n, a, f, s, e) => { const ap = (a.split(' ')[0] || 'Perez'); const am = (a.split(' ')[1] || 'Garcia'); const fn = (f || '19900115').replace(/-/g, ''); const sx = s === 'Hombre' ? 'H' : 'M'; const st = e || 'AS'; return `${ap.charAt(0)}${am.charAt(0)}${n.charAt(0)}${fn.slice(2, 4)}${fn.slice(4, 6)}${fn.slice(6, 8)}${sx}${st}XXXX00`; }),
+  L('g', 'rfc', 'receipt', 'RFC (México)', 'Genera un RFC con estructura y homoclave (solo pruebas).', [I('Nombre', 'Juan'), I('Apellido paterno', 'Pérez'), I('Apellido materno', 'García'), I('Fecha', '1990-01-15')],
+    (n, ap, am, f) => { const fn = (f || '1990-01-15').replace(/-/g, ''); return `${(ap || 'Perez').slice(0, 2)}${am.charAt(0)}${n.charAt(0)}${fn.slice(2, 4)}${fn.slice(4, 6)}${fn.slice(6, 8)}XXXX`; }),
+  L('g', 'cuit', 'account_balance_wallet', 'CUIT/CUIL (Argentina)', 'Genera un CUIT/CUIL con formato (solo pruebas).', [O('Tipo', 'CUIT', 'CUIL')],
+    t => { const d = Array.from({ length: 10 }, () => Math.floor(Math.random() * 10)).join(''); const dig = t === 'CUIT' ? Math.floor(Math.random() * 10) : Math.floor(Math.random() * 10); return `20-${d.slice(2, 10)}-${dig}`; }),
+  L('g', 'cpf', 'credit_card', 'CPF/CNPJ (Brasil)', 'Genera un CPF o CNPJ brasileño con formato (solo pruebas).', [O('Tipo', 'CPF', 'CNPJ')],
+    t => { const gen = () => Array.from({ length: t === 'CPF' ? 11 : 14 }, () => Math.floor(Math.random() * 10)).join(''); const d = gen(); return t === 'CPF' ? `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9, 11)}` : `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8, 12)}-${d.slice(12, 14)}`; }),
+  L('g', 'ssn', 'id_card', 'SSN (EE. UU.)', 'Genera un número de seguro social estadounidense (solo pruebas).', [],
+    () => `${Math.floor(Math.random() * 900 + 100).toString().padStart(3, '0')}-${Math.floor(Math.random() * 90 + 10).toString().padStart(2, '0')}-${Math.floor(Math.random() * 9000 + 1000).toString().padStart(4, '0')}`),
+  L('g', 'colorhtml', 'palette', 'Colores HTML con nombre', 'Lista de colores web comunes con su código HEX.', [],
+    () => Object.entries({ rojo: '#FF0000', verde: '#00FF00', azul: '#0000FF', negro: '#000000', blanco: '#FFFFFF', amarillo: '#FFFF00', cian: '#00FFFF', magenta: '#FF00FF', gris: '#808080', naranja: '#FFA500' }).map(([n, c]) => `${n}: ${c}`).join('\n')),
+  L('g', 'passmemo', 'vpn_key', 'Contraseña mnemotécnica', 'Contraseña fácil de recordar con palabras y un número.', [I('Palabras', '4', '4')],
+    n => { const w = ['luna', 'sol', 'mar', 'cielo', 'gato', 'perro', 'flor', 'estrella', 'tigre', 'dragon', 'nube', 'trueno', 'bosque', 'rio', 'montana']; return Array.from({ length: Math.min(8, Math.max(2, num(n, 4) | 0)) }, () => pick(w)).join(' ') + ' ' + rnd(10, 99); }),
+  L('g', 'usuario', 'person_add', 'Nombre de usuario', 'Genera un nick o nombre de usuario disponible.', [I('Palabra base (opcional)', 'tsuki')],
+    t => { const a = ['Dark', 'Shadow', 'Neo', 'Lunar', 'Ultra', 'Silent', 'Crimson', 'Void']; const b = ['Wolf', 'Blade', 'Angel', 'Ninja', 'Fox', 'Sensei', 'Storm', 'Phantom']; return `${pick(a)}${t ? t[0].toUpperCase() + t.slice(1) : pick(b)}${rnd(1, 99)}`; }),
+
+  // ---- Calculadoras y conversores (10) ----
+  L('c', 'bmr', 'fitness_center', 'Tasa metabólica basal (BMR)', 'Calorías que quema tu cuerpo en reposo (Harris-Benedict).', [I('Peso kg', '70'), I('Altura cm', '175'), I('Edad', '30'), O('Sexo', 'Hombre', 'Mujer')],
+    (p, a, e, s) => { const bmr = s === 'Hombre' ? 88.36 + (13.4 * num(p)) + (4.8 * num(a)) - (5.7 * num(e)) : 447.6 + (9.2 * num(p)) + (3.1 * num(a)) - (4.3 * num(e)); return `BMR: ${bmr.toFixed(1)} kcal/día\nMantenimiento aprox.: ${(bmr * 1.375).toFixed(1)} kcal/día`; }),
+  L('c', 'fcmax', 'monitor_heart', 'Frecuencia cardíaca máxima', 'FCM y zonas de entrenamiento.', [I('Edad', '30')],
+    e => { const fcm = 220 - num(e); return `FCM: ${fcm} bpm\nQuema grasa (60-70%): ${Math.round(fcm * 0.6)}-${Math.round(fcm * 0.7)} bpm\nAeróbica (70-80%): ${Math.round(fcm * 0.7)}-${Math.round(fcm * 0.8)} bpm`; }),
+  L('c', 'cocina', 'restaurant', 'Convertir medidas de cocina', 'Convierte tazas, cucharadas, cucharaditas y mililitros.', [I('Valor', '1', '1'), O('De', 'tazas', 'cucharadas', 'cucharaditas', 'mililitros'), O('A', 'mililitros', 'tazas', 'cucharadas', 'cucharaditas')],
+    (v, de, a) => { const ml = { tazas: 240, cucharadas: 15, cucharaditas: 5, mililitros: 1 }[de]; const to = { mililitros: 1, tazas: 240, cucharadas: 15, cucharaditas: 5 }[a]; return `${num(v)} ${de} = ${(num(v) * ml / to).toFixed(2)} ${a}`; }),
+  L('c', 'hipoteca', 'home', 'Cuota de hipoteca', 'Calcula la cuota mensual de un préstamo hipotecario.', [I('Importe', '150000'), I('Tasa anual %', '3.5'), I('Años', '20')],
+    (c, r, y) => { const P = num(c), i = num(r) / 100 / 12, n = num(y) * 12; const cuota = P * (i * Math.pow(1 + i, n)) / (Math.pow(1 + i, n) - 1); return `Cuota mensual: $${cuota.toFixed(2)}\nTotal a pagar: $${(cuota * n).toFixed(2)}\nInterés total: $${(cuota * n - P).toFixed(2)}`; }),
+  L('c', 'ahorro', 'savings', 'Ahorro para meta', 'Cuánto ahorrar mensualmente para llegar a una meta.', [I('Meta', '10000'), I('Años', '5'), I('Tasa anual %', '2')],
+    (m, y, r) => { const M = num(m), n = num(y) * 12, i = num(r) / 100 / 12; const aporte = M * i / (Math.pow(1 + i, n) - 1); return `Ahorrar mensualmente: $${aporte.toFixed(2)}\nTotal aportado: $${(aporte * n).toFixed(2)}`; }),
+  L('c', 'laborables', 'work', 'Días laborables entre fechas', 'Cuenta días de lunes a viernes entre dos fechas.', [I('Desde', '2026-01-01'), I('Hasta', '2026-12-31')],
+    (a, b) => { const x = dateOf(a || '2026-01-01'), y = dateOf(b || '2026-12-31'); if (!x || !y) return 'Fecha no válida'; let d = 0; for (let f = new Date(x); f <= y; f.setDate(f.getDate() + 1)) { if (f.getDay() !== 0 && f.getDay() !== 6) d++; } return `${d} días laborables`; }),
+  L('c', 'talla', 'checkroom', 'Convertir talla de ropa', 'Convierte tallas entre EU, UK y EUR.', [I('Talla', 'M'), O('De', 'EU', 'UK', 'EUR'), O('A', 'EU', 'UK', 'EUR')],
+    (t, de, a) => { const map = { EU: { S: 36, M: 38, L: 40, XL: 42 }, UK: { S: 8, M: 10, L: 12, XL: 14 }, EUR: { S: 36, M: 38, L: 40, XL: 42 } }; const v = t || 'M'; return `${v} ${de} → ${a}: ${map[a][v] ?? v}`; }),
+  L('c', 'interesimple', 'trending_up', 'Interés simple', 'Calcula interés simple y monto final.', [I('Capital', '1000'), I('Tasa anual %', '5'), I('Años', '3')],
+    (c, r, y) => { const i = num(c) * num(r) / 100 * num(y); return `Interés: $${i.toFixed(2)}\nMonto final: $${(num(c) + i).toFixed(2)}`; }),
+  L('c', 'descacum', 'sell', 'Descuento acumulado', 'Precio final tras varios descuentos seguidos.', [I('Precio', '1000'), I('Descuentos %', '10,10,5')],
+    (p, ds) => { let v = num(p); list(ds || '10,10,5').forEach(x => v *= 1 - num(x) / 100); return `Precio inicial: $${num(p).toFixed(2)}\nPrecio final: $${v.toFixed(2)}\nAhorro total: $${(num(p) - v).toFixed(2)}`; }),
+  L('c', 'iva', 'receipt', 'Calcular IVA', 'Desglosa el IVA (21%) de una cantidad.', [I('Importe', '100'), I('IVA %', '21', '21')],
+    (p, iva) => { const base = num(p) / (1 + num(iva) / 100); const impuesto = num(p) - base; return `Base: $${base.toFixed(2)}\nIVA (${iva}%): $${impuesto.toFixed(2)}\nTotal: $${num(p).toFixed(2)}`; }),
+
+  // ---- Desarrollo y utilidades (10) ----
+  L('k', 'markdown', 'article', 'Markdown a HTML simple', 'Convierte Markdown básico (títulos, negrita, cursiva) a HTML.', [TX],
+    t => (t || '# Hola\n\n*Item*').replace(/^# (.*$)/gm, '<h1>$1</h1>').replace(/^## (.*$)/gm, '<h2>$1</h2>').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\*(.*?)\*/g, '<em>$1</em>').replace(/\n/g, '<br>')),
+  L('k', 'sitemap', 'sitemap', 'Sitemap XML simple', 'Genera un sitemap.xml básico para tu sitio web.', [I('Dominio', 'https://ejemplo.com'), I('Rutas', '/, /acerca, /contacto')],
+    (dom, rutas) => `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${list(rutas).map(r => `  <url><loc>${dom.replace(/\/$/, '')}${r}</loc></url>`).join('\n')}\n</urlset>`),
+  L('k', 'htmlent', 'html', 'Entidades HTML', 'Convierte caracteres especiales a entidades HTML.', [TX],
+    t => (t || '<hola>&mundo</hola>').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))),
+  L('k', 'cssmin', 'code', 'Minificar CSS simple', 'Elimina comentarios y espacios sobrantes de un CSS.', [TX],
+    t => (t || 'body { color: red; }').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').trim()),
+  L('k', 'iso8601', 'schedule', 'Fecha a ISO 8601', 'Convierte una fecha a formato ISO 8601.', [I('Fecha', '2026-12-25')],
+    f => { const d = dateOf(f || '2026-12-25'); return d ? d.toISOString() : 'Fecha no válida'; }),
+  L('k', 'apikey', 'vpn_key', 'Clave API aleatoria', 'Genera una clave API aleatoria segura.', [I('Largo', '32', '32')],
+    n => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'; const r = crypto.getRandomValues(new Uint8Array(Math.min(64, Math.max(8, num(n, 32) | 0)))); return Array.from(r, x => a[x % a.length]).join(''); }),
+  L('k', 'base64url', 'data_object', 'Base64 URL-safe', 'Codifica texto en Base64 seguro para URLs.', [TX],
+    t => btoa(unescape(enc(t || 'hola'))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')),
+  L('k', 'jsonmin', 'data_object', 'Minificar JSON', 'Minifica un JSON eliminando espacios.', [I('JSON', '{"a":1,"b":[2,3]}')],
+    t => { try { return JSON.stringify(JSON.parse(t || '{"a":1}')); } catch (e) { return 'JSON no válido'; } }),
+  L('k', 'colorcontrast', 'contrast', 'Contraste WCAG', 'Calcula el ratio de contraste entre dos colores.', [I('Texto (HEX)', '#ffffff', '#ffffff'), I('Fondo (HEX)', '#7c4dff', '#7c4dff')],
+    (a, b) => { try { const x = lum(rgb2(a || '#fff')), y = lum(rgb2(b || '#7c4dff')), r = (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); return `Ratio: ${r.toFixed(2)}:1\nAA normal: ${r >= 4.5 ? '✅' : '❌'}\nAAA: ${r >= 7 ? '✅' : '❌'}`; } catch (e) { return 'Colores no válidos'; } }),
+  L('k', 'fechahoy', 'today', 'Fecha y hora actual', 'Muestra la fecha y hora actual en varios formatos.', [],
+    () => { const now = new Date(); return `ISO: ${now.toISOString()}\nLocal: ${now.toLocaleString('es')}\nUnix: ${Math.floor(now.getTime() / 1000)}`; }),
+
+  // ---- Matemáticas y fechas (10) ----
+  L('n', 'media', 'analytics', 'Promedio de números', 'Calcula el promedio de una lista de números.', [I('Números', '4, 8, 15, 16, 23, 42')],
+    t => { const a = list(t || '4, 8, 15, 16, 23, 42').map(Number).filter(x => !isNaN(x)); if (!a.length) return 'Sin números'; const s = a.reduce((x, y) => x + y, 0); return `Suma: ${s}\nPromedio: ${(s / a.length).toFixed(3)}\nCantidad: ${a.length}`; }),
+  L('n', 'desviacion', 'show_chart', 'Desviación estándar', 'Desviación estándar de una lista de números.', [I('Números', '4, 8, 15, 16, 23, 42')],
+    t => { const a = list(t || '4, 8, 15, 16, 23, 42').map(Number).filter(x => !isNaN(x)); if (!a.length) return 'Sin números'; const m = a.reduce((x, y) => x + y, 0) / a.length; const v = a.reduce((x, y) => x + Math.pow(y - m, 2), 0) / a.length; return `Media: ${m.toFixed(3)}\nVarianza: ${v.toFixed(3)}\nDesv. estándar: ${Math.sqrt(v).toFixed(3)}`; }),
+  L('n', 'percentil', 'bar_chart', 'Percentil de un valor', 'Qué percentil ocupa un valor en una lista.', [I('Números', '1, 2, 3, 4, 5, 6, 7, 8, 9, 10'), I('Valor', '7')],
+    (ts, v) => { const a = list(ts || '1, 2, 3, 4, 5, 6, 7, 8, 9, 10').map(Number).filter(x => !isNaN(x)).sort((x, y) => x - y); const val = num(v); const por = a.filter(x => x <= val).length / a.length * 100; return `El valor ${val} está en el percentil ${por.toFixed(1)} (${a.filter(x => x <= val).length} de ${a.length} valores)`; }),
+  L('n', 'jubilacion', 'event', 'Años para jubilación', 'Calcula cuántos años faltan para jubilarse.', [I('Edad actual', '30'), I('Edad de jubilación', '65')],
+    (a, r) => { const edad = num(a, 30); const ret = num(r, 65); return ret <= edad ? 'Ya puedes jubilarte' : `Faltan ${ret - edad} años para jubilarte`; }),
+  L('n', 'primos', 'tag', 'Números primos hasta N', 'Lista los números primos hasta un límite.', [I('Límite', '50', '50')],
+    n => { const lim = Math.min(1000, Math.max(2, num(n, 50) | 0)); const primos = []; for (let i = 2; i <= lim; i++) { let esPrimo = true; for (let j = 2; j * j <= i; j++) if (i % j === 0) { esPrimo = false; break; } if (esPrimo) primos.push(i); } return primos.join(', '); }),
+  L('n', 'semanaanno', 'date_range', 'Semana del año', 'Qué semana del año es una fecha.', [I('Fecha', '2026-12-25')],
+    f => { const d = dateOf(f || '2026-12-25'); if (!d) return 'Fecha no válida'; const uno = new Date(d.getFullYear(), 0, 1); const dias = Math.floor((d - uno) / 86400000); const semana = Math.ceil((dias + uno.getDay() + 1) / 7); return `Semana ${semana} de ${d.getFullYear()}`; }),
+  L('n', 'bisiesto', 'today', '¿Es año bisiesto?', 'Comprueba si un año es bisiesto.', [I('Año', '2024', '2024')],
+    a => { const y = num(a, 2024); const b = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0; return `${y} es ${b ? 'bisiesto ✅' : 'no bisiesto ❌'}`; }),
+  L('n', 'potencia', 'functions', 'Calcular potencia', 'Eleva un número a una potencia.', [I('Base', '2', '2'), I('Exponente', '10', '10')],
+    (b, e) => { const base = num(b, 2); const exp = num(e, 10); return `${base}^${exp} = ${Math.pow(base, exp)}`; }),
+  L('n', 'secuencia', 'timeline', 'Secuencia aritmética', 'Genera una secuencia aritmética.', [I('Inicio', '1', '1'), I('Diferencia', '2', '2'), I('Términos', '10', '10')],
+    (ini, dif, terms) => { const a = num(ini, 1); const d = num(dif, 2); const n = Math.min(100, Math.max(1, num(terms, 10) | 0)); return Array.from({ length: n }, (_, i) => a + i * d).join(', '); })
+];
+
+/* ============================================================
+   100 FUNCIONES NUEVAS · Bloque 1 de 4: Texto y códigos (25)
+   ============================================================ */
+const FUNCS4 = [
+  // ---- Texto y códigos (25) ----
+  L('x', 'base32enc', 'text_rotation', 'Codificar Base32', 'Convierte texto a Base32 (RFC 4648).', [TX],
+    t => { const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; const bytes = [...new TextEncoder().encode(t || 'hola')]; let out = '', bits = 0, val = 0; for (const b of bytes) { val = (val << 8) | b; bits += 8; while (bits >= 5) { out += chars[(val >>> (bits - 5)) & 31]; bits -= 5; } } if (bits > 0) out += chars[(val << (5 - bits)) & 31]; while (out.length % 8) out += '='; return out; }),
+  L('x', 'base32dec', 'text_rotation', 'Decodificar Base32', 'Decodifica texto desde Base32.', [TX],
+    t => { const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; const s = (t || '').replace(/=+$/, '').toUpperCase(); let out = new Uint8Array(0), bits = 0, val = 0; for (const c of s) { const i = chars.indexOf(c); if (i < 0) continue; val = (val << 5) | i; bits += 5; if (bits >= 8) { const tmp = new Uint8Array(out.length + 1); tmp.set(out); tmp[out.length] = (val >>> (bits - 8)) & 255; out = tmp; bits -= 8; } } return new TextDecoder().decode(out); }),
+  L('x', 'sinvocales', 'spellcheck', 'Eliminar vocales', 'Quita todas las vocales de un texto.', [TX],
+    t => (t || 'Tsuki no Tensha').replace(/[aeiouáéíóúàèìòù]/gi, '')),
+  L('x', 'soconsonantes', 'spellcheck', 'Solo consonantes', 'Deja solo las consonantes del texto.', [TX],
+    t => (t || 'Tsuki no Tensha').replace(/[^bcdfghjklmnñpqrstvwxyz]/gi, '')),
+  L('x', 'espejo', 'flip', 'Texto en espejo', 'Convierte letras a sus equivalentes en espejo Unicode.', [TX],
+    t => { const m = { a:'ɐ', b:'q', c:'ɔ', d:'p', e:'ǝ', f:'ɟ', g:'ɓ', h:'ɥ', i:'ᴉ', j:'ſ', k:'ʞ', l:'l', m:'ɯ', n:'u', o:'o', p:'d', q:'b', r:'ɹ', s:'s', t:'ʇ', u:'n', v:'ʌ', w:'ʍ', x:'x', y:'ʎ', z:'z' }; return [...(t || 'tsuki')].map(c => m[c.toLowerCase()] || c).join('').split('').reverse().join(''); }),
+  L('x', 'rot47', 'text_rotation', 'Cifrado ROT47', 'Cifra texto desplazando 47 posiciones en ASCII imprimible.', [TX],
+    t => [...(t || 'hola mundo')].map(c => { const n = c.charCodeAt(0); return n >= 33 && n <= 126 ? String.fromCharCode(33 + ((n - 33 + 47) % 94)) : c; }).join('')),
+  L('x', 'dominio', 'link', 'Generar nombre de dominio', 'Combina una palabra con extensiones comunes.', [I('Palabra', 'tsuki'), O('Extensión', '.com', '.net', '.org', '.io', '.es', '.mx')],
+    (p, ext) => `${(p || 'tsuki').toLowerCase().replace(/[^a-z0-9]/g, '')}${ext || '.com'}`),
+  L('x', 'silabas', 'abc', 'Contar sílabas aproximado', 'Estima el número de sílabas de una palabra en español.', [I('Palabra', 'murciélago')],
+    p => { const s = (p || 'murciélago').toLowerCase(); const grupos = s.match(/[aeiouáéíóúü]+[^aeiouáéíóúü]*/g) || []; return `${grupos.length} sílaba(s) aprox.`; }),
+  L('x', 'citapelicula', 'movie', 'Cita de película', 'Cita célebre de cine (local, sin API).', [],
+    () => pick(['"Que la fuerza te acompañe." — Star Wars', '"Aquí estoy, el rey del mundo." — Titanic', '"Tú vas a necesitar un barco más grande." — Tiburón', '"La vida es como una caja de chocolates." — Forrest Gump', '"Hasta la vista, baby." — Terminator'])),
+  L('x', 'caresespeciales', 'abc', 'Contar caracteres especiales', 'Cuenta símbolos y signos de puntuación.', [TX],
+    t => { const s = t || '¡Hola, mundo! ¿Cómo estás?'; const esp = s.match(/[^\w\sñáéíóúü]/g); return `Caracteres especiales: ${esp ? esp.length : 0}\n${esp ? esp.join(', ') : 'Ninguno'}`; }),
+  L('x', 'colorcss', 'palette', 'Color CSS con nombre', 'Devuelve un color web común con su nombre y HEX.', [],
+    () => { const c = Object.entries({ rojo: '#FF0000', verde: '#008000', azul: '#0000FF', negro: '#000000', blanco: '#FFFFFF', amarillo: '#FFFF00', naranja: '#FFA500', púrpura: '#800080', rosa: '#FFC0CB', gris: '#808080' }); const [n, v] = pick(c); return `${n}: ${v}`; }),
+  L('x', 'binario8', 'code', 'Binario en grupos de 8', 'Convierte texto a binario separado en bytes.', [TX],
+    t => [...new TextEncoder().encode(t || 'hola')].map(b => b.toString(2).padStart(8, '0')).join(' ')),
+  L('x', 'numeroapalabras', 'format_list_numbered', 'Número a palabras (español)', 'Convierte un número (0-999) a letras en español.', [I('Número', '2026', '2026')],
+    n => { const u = ['cero','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve']; const d = ['diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve']; const d2 = ['','diez','veinte','treinta','cuarenta','cincuenta','sesenta','setenta','ochenta','noventa']; const c = ['','cien','doscientos','trescientos','cuatrocientos','quinientos','seiscientos','setecientos','ochocientos','novecientos']; const N = Math.max(0, Math.min(999, num(n, 2026) | 0)); const c1 = Math.floor(N/100), r = N%100, d1 = Math.floor(r/10), u1 = r%10; let res = c[c1] ? (c1===1 && r===0 ? 'cien' : c[c1]) : ''; if (r>0) { if (res) res += ' '; if (r<10) res += u[u1]; else if (r<20) res += d[r-10]; else { res += d2[d1]; if (u1>0) res += ' y ' + u[u1]; } } return res || 'cero'; }),
+  L('x', 'claveproducto', 'vpn_key', 'Clave de producto', 'Genera una clave tipo software (XXXXX-XXXXX-XXXXX).', [I('Segmentos', '3', '3')],
+    s => { const segs = Math.min(8, Math.max(1, num(s, 3) | 0)); const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; const r = crypto.getRandomValues(new Uint8Array(segs * 5)); return Array.from(r, x => a[x % a.length]).join('').match(/.{1,5}/g).join('-'); }),
+  L('x', 'luhnval', 'credit_card', 'Validar tarjeta (Luhn)', 'Comprueba si un número de tarjeta pasa el algoritmo Luhn.', [I('Número', '4532015112830366')],
+    n => { const d = (n || '').replace(/\D/g, '').split('').reverse().map(Number); let sum = 0; for (let i = 0; i < d.length; i++) { let v = d[i]; if (i % 2 === 1) { v *= 2; if (v > 9) v -= 9; } sum += v; } return sum % 10 === 0 ? '✅ Tarjeta válida (Luhn)' : '❌ Tarjeta inválida'; }),
+  L('x', 'luhngen', 'credit_card', 'Generar tarjeta de prueba', 'Genera un número de tarjeta que pasa Luhn (solo pruebas).', [O('Marca', 'Visa', 'MasterCard', 'Amex')],
+    m => { let prefix = m === 'Visa' ? '4' : m === 'MasterCard' ? '5' : '3'; let nums = prefix + Array.from({ length: m === 'Amex' ? 14 : 15 }, () => Math.floor(Math.random() * 10)).join(''); let d = nums.split('').reverse().map(Number), sum = 0; for (let i = 0; i < d.length; i++) { let v = d[i]; if (i % 2 === 0) { v *= 2; if (v > 9) v -= 9; } sum += v; } const check = (10 - (sum % 10)) % 10; return nums + check; }),
+  L('x', 'emailanon', 'mark_email_read', 'Anonimizar email', 'Oculta parte del usuario de un correo.', [I('Email', 'usuario@correo.com')],
+    e => { const m = (e || 'usuario@correo.com').match(/^([^@]+)@(.+)$/); if (!m) return 'Email inválido'; const u = m[1]; const hidden = u.slice(0, 2) + '*'.repeat(Math.max(1, u.length - 4)) + u.slice(-2); return `${hidden}@${m[2]}`; }),
+  L('x', 'dominioemail', 'link', 'Extraer dominio de email', 'Obtiene el dominio de una dirección de correo.', [I('Email', 'usuario@correo.com')],
+    e => { const p = (e || 'usuario@correo.com').split('@'); return p.length === 2 ? p[1] : 'Email inválido'; }),
+  L('x', 'miles', 'format_list_numbered', 'Formatear número con miles', 'Añade separadores de miles a un número.', [I('Número', '1234567', '1234567')],
+    n => num(n, 0).toLocaleString('es')),
+  L('x', 'stopwords', 'format_align_justify', 'Eliminar palabras vacías', 'Quita artículos y preposiciones comunes en español.', [TX],
+    t => { const sw = new Set(['el','la','los','las','un','una','unos','unas','y','o','pero','a','en','por','para','con','sin','de','del','al','que','quien','cual','como','cuando','donde','mi','tu','su','nuestro','vuestro','este','ese','aquel','este','esta','esto','eso']); return words((t || 'El gato está en la casa y el perro está en el jardín').toLowerCase()).filter(w => !sw.has(w)).join(' '); }),
+  L('x', 'parrafos', 'format_list_numbered', 'Contar párrafos', 'Cuenta cuántos párrafos tiene un texto.', [TX],
+    t => { const p = (t || '').split(/\n\s*\n/).filter(x => x.trim().length > 0); return `Párrafos: ${p.length}`; }),
+  L('x', 'tituloint', 'text_fields', 'Título inteligente', 'Pone en mayúsculas cada palabra excepto artículos y preposiciones.', [TX],
+    t => { const sw = new Set(['de','del','y','o','a','en','por','para','con','sin','un','una','los','las']); const w = (t || 'cien años de soledad').split(' '); return w.map((x, i) => i === 0 || !sw.has(x.toLowerCase()) ? x.charAt(0).toUpperCase() + x.slice(1).toLowerCase() : x.toLowerCase()).join(' '); }),
+  L('x', 'anagrama', 'format_shapes', 'Generar anagrama', 'Reordena las letras de una palabra al azar.', [I('Palabra', 'tsuki')],
+    p => [...(p || 'tsuki')].sort(() => Math.random() - 0.5).join('')),
+  L('x', 'binariohex', 'code', 'Binario a hexadecimal', 'Convierte una cadena binaria a HEX.', [I('Binario', '01101000 01101001')],
+    b => { const bytes = (b || '01101000 01101001').split(/\s+/).map(x => parseInt(x, 2)); return bytes.map(x => x.toString(16).toUpperCase().padStart(2, '0')).join(' '); }),
+  L('x', 'fechalarga', 'today', 'Fecha en formato largo', 'Escribe la fecha actual en español (largo).', [],
+    () => new Date().toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }))
+];
+
+const extras4 = [...FUNCS4];
+extras.push(...extras4);
+/* ============================================================
+   100 FUNCIONES NUEVAS · Bloque 2 de 4: Generadores (25)
+   ============================================================ */
+const FUNCS5 = [
+  // ---- Generadores (25) ----
+  L('g', 'matricula', 'local_shipping', 'Matrícula de coche (España)', 'Genera una matrícula española (4 números + 3 letras).', [],
+    () => { const n = Math.floor(Math.random() * 9999).toString().padStart(4, '0'); const l = 'BCDFGHJKLMNPRSTVWXYZ'; return n + Array.from({ length: 3 }, () => l[Math.floor(Math.random() * l.length)]).join(''); }),
+  L('g', 'ibanfake', 'account_balance', 'IBAN de prueba', 'Genera un IBAN con formato válido (solo pruebas).', [O('País', 'ES', 'DE', 'FR', 'IT', 'GB')],
+    p => { const body = Array.from({ length: 20 }, () => Math.floor(Math.random() * 10)).join(''); return `${p}${body}`; }),
+  L('g', 'ean13', 'barcode_reader', 'Código de barras EAN-13', 'Genera un EAN-13 con dígito de control válido (solo pruebas).', [I('Prefijo', '500', '500')],
+    pre => { const p = (pre || '500').slice(0, 3); const rest = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10)).join(''); let s = p + rest; let sum = 0; for (let i = 0; i < 12; i++) sum += parseInt(s[i]) * (i % 2 === 0 ? 1 : 3); const chk = (10 - (sum % 10)) % 10; return s + chk; }),
+  L('g', 'lote', 'factory', 'Número de lote', 'Genera un número de lote de producción.', [I('Año', String(new Date().getFullYear())), I('Secuencia', '001')],
+    (a, s) => `LOT-${a || new Date().getFullYear()}-${(s || '001').padStart(3, '0')}`),
+  L('g', 'numeroserie', 'tag', 'Número de serie', 'Genera un número de serie de producto.', [I('Prefijo', 'SN'), I('Largo', '8', '8')],
+    (pre, l) => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; const r = crypto.getRandomValues(new Uint8Array(Math.min(32, Math.max(4, num(l, 8) | 0)))); return `${(pre || 'SN')}-${Array.from(r, x => a[x % a.length]).join('')}`; }),
+  L('g', 'codigodescuento', 'local_offer', 'Código de descuento', 'Código alfanumérico para cupones.', [I('Largo', '8', '8'), O('Mayúsculas', 'Sí', 'No')],
+    (l, may) => { const a = may === 'Sí' ? 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' : 'abcdefghijkmnopqrstuvwxyz23456789'; const r = crypto.getRandomValues(new Uint8Array(Math.min(32, Math.max(4, num(l, 8) | 0)))); return Array.from(r, x => a[x % a.length]).join(''); }),
+  L('g', 'tagjuego', 'sports_esports', 'Clan/tag de juego', 'Genera un tag para videojuegos.', [I('Prefijo (opcional)', 'Tsuki')],
+    t => `[${(t || 'Tsuki').slice(0, 4).toUpperCase()}]${pick(['Dark','Shadow','Neo','Lunar','Ultra','Silent','Crimson','Void'])}${rnd(1, 99)}`),
+  L('g', 'equipodeporte', 'sports_soccer', 'Nombre de equipo deportivo', 'Nombre para un equipo o club.', [],
+    () => `${pick(['Real','Atlético','Deportivo','Unión','Centro','Estrella','Rápido','Veloz'])} ${pick(['CF','CD','UD','SC','FC','Academy'])} ${pick(['Norte','Sur','Este','Oeste','Central'])}`),
+  L('g', 'eslogan', 'campaign', 'Lema/eslogan', 'Frase corta para una marca o proyecto.', [I('Tipo', 'Tecnología', 'Tecnología', 'Moda', 'Comida', 'Deporte', 'Viajes')],
+    t => pick([`${t || 'Tu marca'} — El futuro es ahora`, `${t || 'Tu marca'} — Calidad que se siente`, `${t || 'Tu marca'} — Más allá de lo esperado`, `${t || 'Tu marca'} — Tu momento, ahora`])),
+  L('g', 'nombreapp', 'phone_android', 'Nombre de aplicación', 'Nombre para una app móvil.', [],
+    () => `${pick(['Quick','Smart','Flash','Neo','Ultra','Pure','Zen','Flow'])} ${pick(['App','Hub','Lab','Go','Now','Plus','Sync','Cloud'])}`),
+  L('g', 'nombrestartup', 'rocket_launch', 'Nombre de startup', 'Nombre para una empresa tecnológica.', [],
+    () => `${pick(['Nex','Vor','Zen','Ly','Kai','Xo','Vox','Lum'])} ${pick(['io','ly','ai','lab','tech','hub','space','flow'])}`),
+  L('g', 'nombrerestaurante', 'restaurant', 'Nombre de restaurante', 'Nombre para un local de comida.', [],
+    () => `${pick(['La','El','Casa de','Rincón de'])} ${pick(['Luna','Sol','Mar','Cielo','Fuego','Tierra','Viento','Estrella'])} ${pick(['Bistró','Taberna','Cocina','Grill','Casa','Bar'])}`),
+  L('g', 'nombretienda', 'store', 'Nombre de tienda', 'Nombre para un comercio.', [],
+    () => `${pick(['Tienda','Boutique','Mercado','Outlet','Centro'])} ${pick(['Del Sol','De la Luna','Central','Express','Plus','Total'])}`),
+  L('g', 'nombremascota', 'pets', 'Nombre de mascota', 'Nombre para perro o gato.', [O('Tipo', 'Perro', 'Gato')],
+    t => pick(t === 'Gato' ? ['Luna','Milo','Simba','Nala','Coco','Lola','Kitty','Misha'] : ['Max','Luna','Rocky','Bella','Toby','Nina','Coco','Luna'])),
+  L('g', 'nombreplaneta', 'public', 'Nombre de planeta', 'Nombre para un planeta ficticio.', [],
+    () => `${pick(['Xen','Zyr','Vor','Neb','Kry','Lux','Sol','Om'])} ${pick(['on','ara','ion','us','is','ax','um','ix'])}`),
+  L('g', 'nombrarma', 'swords', 'Nombre de arma de fantasía', 'Nombre para una espada, arco o bastón.', [],
+    () => `${pick(['Hoja','FilO','Luz','Sombra','Fuego','Hielo','Trueno','Runa'])} ${pick(['del Alba','del Eclipse','del Abismo','del Dragón','de las Estrellas','del Vacío','del Alba','del Crepúsculo'])}`),
+  L('g', 'nombrehechizo', 'auto_awesome', 'Nombre de hechizo mágico', 'Nombre para un hechizo o ritual.', [],
+    () => `${pick(['Lumos','Aguamenti','Incendio','Expelliarmus','Expecto','Crucio','Avada','Wingardium'])} ${pick(['Maxima','Total','Duo','Triple','Final','Supremo','Último','Total'])}`),
+  L('g', 'nombreciudad', 'location_city', 'Nombre de ciudad', 'Nombre para una ciudad ficticia.', [],
+    () => `${pick(['San','Santa','Nueva','Vieja','Puerto','Valle','Monte','Lago'])} ${pick(['Aldea','Villa','Ciudad','Puerto','Mar','Roca','Flor','Luz'])}`),
+  L('g', 'nombrecalle', 'route', 'Nombre de calle', 'Nombre para una calle o avenida.', [],
+    () => `${pick(['Calle','Avenida','Paseo','Callejón','Camino','Plaza','Bulevar'])} ${pick(['de la Luna','del Sol','de las Flores','del Río','Central','Mayor','Real','Nueva'])}`),
+  L('g', 'nombreempresa', 'business', 'Nombre de empresa', 'Nombre para una compañía.', [],
+    () => `${pick(['Global','Tech','Solutions','Group','Systems','Labs','Partners','Consulting'])} ${pick(['S.A.','S.L.','Inc.','Ltd.','Spa','SAS','Corp','LLC'])}`),
+  L('g', 'nombreproducto', 'inventory', 'Nombre de producto', 'Nombre para un producto comercial.', [],
+    () => `${pick(['Ultra','Pro','Max','Plus','Air','One','X','Go'])} ${pick(['X1','X2','Pro','Max','Elite','Prime','Plus','Ultra'])}`),
+  L('g', 'nombrelibro', 'menu_book', 'Nombre de libro', 'Título para un libro o novela.', [],
+    () => `${pick(['La','El','Las','Los','Crónicas de','Diario de','Historia de','Secretos de'])} ${pick(['Luna','Sombra','Tiempo','Viento','Fuego','Agua','Tierra','Aire'])} ${pick(['del Dragón','de las Estrellas','del Abismo','del Silencio','del Tiempo','del Olvido'])}`),
+  L('g', 'nombrecancion', 'music_note', 'Nombre de canción', 'Título para una canción.', [],
+    () => `${pick(['Bajo','Sobre','Entre','Sin','Con','Hasta','Desde','Hacia'])} ${pick(['la luna','el sol','las estrellas','el mar','el viento','el fuego','el tiempo','el olvido'])}`),
+  L('g', 'usuarioredes', 'person_add', 'Usuario para redes sociales', 'Nombre de usuario para Instagram/TikTok/Twitter.', [I('Base (opcional)', 'tsuki')],
+    t => `${pick(['_','.','','-'] || '')}${t || 'tsuki'}${pick(['_','.','_','xX','_2024','_oficial'])}`),
+  L('g', 'contraseñawifi', 'wifi', 'Contraseña para WiFi', 'Contraseña fácil de escribir para red inalámbrica.', [I('Largo', '10', '10')],
+    n => { const a = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'; const r = crypto.getRandomValues(new Uint8Array(Math.min(64, Math.max(6, num(n, 10) | 0)))); return Array.from(r, x => a[x % a.length]).join(''); })
+];
+
+/* ============================================================
+   100 FUNCIONES NUEVAS · Bloque 3 de 4: Calculadoras y conversores (25)
+   ============================================================ */
+const FUNCS6 = [
+  // ---- Calculadoras y conversores (25) ----
+  L('c', 'irpf', 'receipt', 'IRPF español (estimado)', 'Retención aproximada del IRPF (tramos simplificados, no sustituye asesor fiscal).', [I('Base anual', '30000', '30000')],
+    b => { const base = num(b, 30000); let irpf = 0; if (base <= 12450) irpf = base * 0.19; else if (base <= 20200) irpf = 2365.5 + (base - 12450) * 0.24; else if (base <= 35200) irpf = 4219.5 + (base - 20200) * 0.30; else irpf = 8719.5 + (base - 35200) * 0.37; return `Base: €${base.toFixed(2)}\nIRPF aprox.: €${irpf.toFixed(2)} (${(irpf/base*100).toFixed(1)}%)\nNeto aprox.: €${(base - irpf).toFixed(2)}`; }),
+  L('c', 'nominaneto', 'account_balance_wallet', 'Bruto a neto (estimado)', 'Convierte salario bruto anual a neto aproximado.', [I('Bruto anual', '24000', '24000')],
+    b => { const bruto = num(b, 24000); const neto = bruto * 0.78; return `Bruto: €${bruto.toFixed(2)}\nNeto estimado: €${neto.toFixed(2)}\nMensual neto: €${(neto / 12).toFixed(2)}`; }),
+  L('c', 'horasextras', 'work', 'Horas extras', 'Calcula el pago de horas extras (1.5x o 2x).', [I('Horas', '5', '5'), I('Precio hora', '12', '12'), O('Multiplicador', '1.5x', '2x')],
+    (h, p, m) => { const horas = num(h, 5); const precio = num(p, 12); const mult = m === '1.5x' ? 1.5 : 2; return `Horas: ${horas}\nPrecio base: €${precio}\nCon multiplicador ${m}: €${(horas * precio * mult).toFixed(2)}`; }),
+  L('c', 'sueldohora', 'attach_money', 'Sueldo por hora', 'Convierte salario mensual a precio por hora.', [I('Mensual', '1500', '1500'), I('Horas semanales', '40', '40')],
+    (m, h) => { const mensual = num(m, 1500); const sem = num(h, 40); const hora = mensual / (sem * 4.33); return `Mensual: €${mensual.toFixed(2)}\nHora: €${hora.toFixed(2)}`; }),
+  L('c', 'difhoraria', 'schedule', 'Diferencia horaria', 'Calcula la diferencia de horas entre dos ciudades.', [O('Ciudad 1', 'Madrid', 'Madrid'), O('Ciudad 2', 'Ciudad de México', 'Ciudad de México')],
+    (c1, c2) => { const z = { 'Madrid': 'Europe/Madrid', 'Ciudad de México': 'America/Mexico_City', 'Tokio': 'Asia/Tokyo', 'Nueva York': 'America/New_York', 'Londres': 'Europe/London', 'Buenos Aires': 'America/Argentina/Buenos_Aires' }; const d1 = new Date().toLocaleString('es', { timeZone: z[c1], hour12: false, hour: 'numeric' }); const d2 = new Date().toLocaleString('es', { timeZone: z[c2], hour12: false, hour: 'numeric' }); return `${c1}: ${d1}:00\n${c2}: ${d2}:00`; }),
+  L('c', 'cambioinverso', 'currency_exchange', 'Tipo de cambio inverso', 'Cuánto recibes de otra moneda por 1 unidad base.', [I('Moneda', 'USD', 'USD'), I('Tasa', '1', '1')],
+    (m, t) => `1 ${m || 'USD'} = ${num(t, 1)} unidades base\n1 unidad base = ${(1 / num(t, 1)).toFixed(4)} ${m || 'USD'}`),
+  L('c', 'comisiones', 'attach_money', 'Comisiones sobre ventas', 'Calcula comisión y monto neto tras comisión.', [I('Venta', '1000', '1000'), I('Comisión %', '5', '5')],
+    (v, c) => { const venta = num(v, 1000); const com = venta * num(c, 5) / 100; return `Venta: €${venta.toFixed(2)}\nComisión (${c}%): €${com.toFixed(2)}\nNeto: €${(venta - com).toFixed(2)}`; }),
+  L('c', 'rentabilidad', 'trending_up', 'Rentabilidad de inversión', 'Calcula rentabilidad porcentual.', [I('Invertido', '1000', '1000'), I('Valor actual', '1200', '1200')],
+    (i, v) => { const inv = num(i, 1000); const val = num(v, 1200); const rent = ((val - inv) / inv) * 100; return `Invertido: €${inv.toFixed(2)}\nValor actual: €${val.toFixed(2)}\nRentabilidad: ${rent.toFixed(2)}%`; }),
+  L('c', 'puntoequilibrio', 'balance', 'Punto de equilibrio', 'Unidades necesarias para cubrir costos fijos.', [I('Costos fijos', '10000', '10000'), I('Precio unidad', '50', '50'), I('Costo variable unidad', '20', '20')],
+    (f, p, v) => { const fijos = num(f, 10000); const precio = num(p, 50); const varu = num(v, 20); const ue = fijos / (precio - varu); return `Costos fijos: €${fijos.toFixed(2)}\nMargen unidad: €${(precio - varu).toFixed(2)}\nUnidades equilibrio: ${Math.ceil(ue)}`; }),
+  L('c', 'areacirculo', 'circle', 'Área de un círculo', 'Calcula el área a partir del radio.', [I('Radio', '5', '5')],
+    r => { const radio = num(r, 5); return `Radio: ${radio}\nÁrea: ${(Math.PI * radio * radio).toFixed(2)}\nPerímetro: ${(2 * Math.PI * radio).toFixed(2)}`; }),
+  L('c', 'areatriangulo', 'triangle', 'Área de un triángulo', 'Calcula el área con base y altura.', [I('Base', '10', '10'), I('Altura', '5', '5')],
+    (b, a) => `Base: ${num(b, 10)}\nAltura: ${num(a, 5)}\nÁrea: ${(num(b, 10) * num(a, 5) / 2).toFixed(2)}`),
+  L('c', 'volumenesfera', 'sphere', 'Volumen de una esfera', 'Calcula el volumen de una esfera.', [I('Radio', '3', '3')],
+    r => { const radio = num(r, 3); return `Radio: ${radio}\nVolumen: ${((4 / 3) * Math.PI * Math.pow(radio, 3)).toFixed(2)}`; }),
+  L('c', 'fechapascua', 'event', 'Fecha de Pascua', 'Calcula el domingo de Pascua para un año (algoritmo simplificado).', [I('Año', '2026', '2026')],
+    a => { const y = num(a, 2026); const a1 = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, g = Math.floor((8 * b + 13) / 25), h = (19 * a1 + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a1 + 11 * h + 22 * l) / 451), mes = Math.floor((h + l - 7 * m + 114) / 31), dia = ((h + l - 7 * m + 114) % 31) + 1; return `Pascua ${y}: ${dia.toString().padStart(2, '0')}/${mes.toString().padStart(2, '0')}/${y}`; }),
+  L('c', 'diadeanno', 'date_range', 'Día del año', 'Número del día en el año (1-366).', [I('Fecha', '2026-12-25')],
+    f => { const d = dateOf(f || '2026-12-25'); if (!d) return 'Fecha no válida'; const inicio = new Date(d.getFullYear(), 0, 1); const dia = Math.floor((d - inicio) / 86400000) + 1; return `Día ${dia} de ${d.getFullYear()}`; }),
+  L('c', 'semanaiso', 'date_range', 'Número de semana ISO', 'Semana ISO 8601 de una fecha.', [I('Fecha', '2026-12-25')],
+    f => { const d = dateOf(f || '2026-12-25'); if (!d) return 'Fecha no válida'; const copia = new Date(d.getTime()); copia.setHours(0, 0, 0, 0); copia.setDate(copia.getDate() + 3 - ((copia.getDay() + 6) % 7)); const inicio = new Date(copia.getFullYear(), 0, 4); const semana = Math.floor((copia - inicio) / 86400000 / 7) + 1; return `Semana ISO ${semana} de ${copia.getFullYear()}`; }),
+  L('c', 'edadplanetas', 'planet', 'Tu edad en otros planetas', 'Cuántos años tendrías en Mercurio, Venus, Marte y Júpiter.', [I('Edad terrestre', '30', '30')],
+    e => { const edad = num(e, 30); const planetas = { Mercurio: 0.24, Venus: 0.62, Marte: 1.88, Júpiter: 11.86 }; return Object.entries(planetas).map(([p, f]) => `${p}: ${(edad / f).toFixed(1)} años`).join('\n'); }),
+  L('c', 'pesoplanetas', 'fitness_center', 'Tu peso en otros planetas', 'Cuánto pesarías en otros planetas.', [I('Peso kg', '70', '70')],
+    p => { const peso = num(p, 70); const gravedades = { Mercurio: 0.38, Venus: 0.91, Marte: 0.38, Júpiter: 2.34, Saturno: 1.06 }; return Object.entries(gravedades).map(([p2, g]) => `${p2}: ${(peso * g).toFixed(1)} kg`).join('\n'); }),
+  L('c', 'velocidadeescape', 'rocket_launch', 'Velocidad de escape', 'Velocidad necesaria para salir de un planeta.', [I('Planeta', 'Tierra', 'Tierra'), I('Radio km', '6371', '6371'), I('Masa (10^24 kg)', '5.972', '5.972')],
+    (pl, r, m) => { const G = 6.674e-11; const radio = num(r, 6371) * 1000; const masa = num(m, 5.972) * 1e24; const v = Math.sqrt(2 * G * masa / radio) / 1000; return `${pl}: ${v.toFixed(1)} km/s`; }),
+  L('c', 'energiacinetica', 'fitness_center', 'Energía cinética', 'Calcula Ec = 1/2 * m * v^2.', [I('Masa kg', '10', '10'), I('Velocidad m/s', '5', '5')],
+    (masa, vel) => { const m = num(masa, 10); const v = num(vel, 5); return `Masa: ${m} kg\nVelocidad: ${v} m/s\nEnergía cinética: ${(0.5 * m * v * v).toFixed(2)} J`; }),
+  L('c', 'fuerza', 'fitness_center', 'Fuerza (F = m * a)', 'Calcula la fuerza aplicada.', [I('Masa kg', '10', '10'), I('Aceleración m/s²', '2', '2')],
+    (m, a) => `Fuerza: ${num(m, 10) * num(a, 2)} N`),
+  L('c', 'potenciaelectric', 'bolt', 'Potencia eléctrica', 'Calcula P = V * I.', [I('Voltaje V', '220', '220'), I('Corriente A', '10', '10')],
+    (v, i) => `Potencia: ${num(v, 220) * num(i, 10)} W`),
+  L('c', 'leyohm', 'bolt', 'Ley de Ohm', 'Calcula V = I * R (o cualquiera de los tres).', [I('Corriente I (A)', '5', '5'), I('Resistencia R (Ω)', '10', '10')],
+    (i, r) => `Voltaje: ${num(i, 5) * num(r, 10)} V`),
+  L('c', 'resistenciaserie', 'router', 'Resistencias en serie', 'Resistencia total de resistencias en serie.', [I('Resistencias', '100, 200, 300', '100, 200, 300')],
+    r => { const vals = list(r || '100, 200, 300').map(Number).filter(x => !isNaN(x)); return `Resistencias: ${vals.join(' + ')} Ω\nTotal: ${vals.reduce((a, b) => a + b, 0)} Ω`; }),
+  L('c', 'bateríawh', 'battery_std', 'mAh a Wh', 'Convierte capacidad de batería de mAh a Wh.', [I('mAh', '5000', '5000'), I('Voltaje', '3.7', '3.7')],
+    (mah, v) => `${num(mah, 5000)} mAh × ${num(v, 3.7)} V = ${(num(mah, 5000) * num(v, 3.7) / 1000).toFixed(2)} Wh`),
+  L('c', 'imcpesoideal', 'monitor_weight', 'Peso ideal (fórmula Devine)', 'Peso ideal estimado según altura.', [I('Altura cm', '170', '170'), O('Sexo', 'Hombre', 'Mujer')],
+    (h, s) => { const pulgadas = num(h, 170) / 2.54; const base = s === 'Hombre' ? 50 : 45.5; const ideal = base + 2.3 * (pulgadas - 60); return `Altura: ${num(h, 170)} cm\nPeso ideal: ${ideal.toFixed(1)} kg`; })
+];
+
+/* ============================================================
+   100 FUNCIONES NUEVAS · Bloque 4 de 4: Desarrollo y matemáticas (25)
+   ============================================================ */
+const FUNCS7 = [
+  // ---- Desarrollo y matemáticas (25) ----
+  L('k', 'readme', 'article', 'README.md básico', 'Genera un README.md simple para tu proyecto.', [I('Nombre del proyecto', 'Mi Proyecto'), I('Descripción', 'Descripción del proyecto')],
+    (nombre, desc) => `# ${nombre || 'Mi Proyecto'}\n\n${desc || 'Descripción del proyecto'}\n\n## Instalación\n\n\`\`\`bash\nnpm install\n\`\`\`\n\n## Uso\n\n\`\`\`bash\nnpm start\n\`\`\``),
+  L('k', 'gitignore', 'file_present', 'Archivo .gitignore', 'Genera un .gitignore para Node.js.', [],
+    `node_modules/\n.env\n*.log\n.DS_Store\nbuild/\ndist/\n*.local\ncoverage/\n.vscode/\n.idea/\n`),
+  L('k', 'licensemit', 'description', 'Licencia MIT', 'Genera una licencia MIT simple.', [I('Autor', 'Tu Nombre'), I('Año', String(new Date().getFullYear()))],
+    (autor, anio) => `MIT License\n\nCopyright (c) ${anio || new Date().getFullYear()} ${autor || 'Tu Nombre'}\n\nPermission is hereby granted...`),
+  L('k', 'packagejson', 'code', 'package.json básico', 'Genera un package.json para un proyecto Node.js.', [I('Nombre', 'mi-app'), I('Versión', '1.0.0')],
+    (nombre, version) => JSON.stringify({ name: nombre || 'mi-app', version: version || '1.0.0', description: '', main: 'index.js', scripts: { start: 'node index.js' }, dependencies: {} }, null, 2)),
+  L('k', 'dockerfile', 'code', 'Dockerfile básico', 'Genera un Dockerfile para Node.js.', [],
+    `FROM node:18-alpine\nWORKDIR /app\nCOPY package*.json ./\nRUN npm install\nCOPY . .\nEXPOSE 3000\nCMD ["node", "index.js"]`),
+  L('k', 'comandomlinux', 'terminal', 'Comando Linux aleatorio', 'Comando útil de la terminal Linux.', [],
+    () => pick(['ls -la', 'grep -r "texto" .', 'find . -name "*.js"', 'chmod +x script.sh', 'tar -czvf archivo.tar.gz carpeta/', 'ps aux | grep node', 'df -h', 'du -sh *', 'history | grep git'])),
+  L('k', 'regexemail', 'manage_search', 'Regex para email', 'Expresión regular para validar correos electrónicos.', [],
+    `^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$`),
+  L('k', 'regexurl', 'manage_search', 'Regex para URL', 'Expresión regular para validar enlaces web.', [],
+    `^(https?:\\/\\/)?([\\da-z.-]+)\\.([a-z.]{2,6})([\\/\\w .-]*)*\\/?$`),
+  L('k', 'cidr', 'network_check', 'Información de subred CIDR', 'Calcula red, broadcast y hosts disponibles.', [I('Red CIDR', '192.168.1.0/24', '192.168.1.0/24')],
+    cidr => { const [ip, bits] = (cidr || '192.168.1.0/24').split('/'); const prefix = parseInt(bits, 10); const mask = (0xFFFFFFFF << (32 - prefix)) >>> 0; const parts = ip.split('.').map(Number); const ipNum = (parts[0] << 24) | (parts[1] << 16) | (parts[2] << 8) | parts[3]; const red = ipNum & mask; const broadcast = red | (~mask >>> 0); const hosts = (1 << (32 - prefix)) - 2; const r = n => `${(n >>> 24) & 255}.${(n >>> 16) & 255}.${(n >>> 8) & 255}.${n & 255}`; return `Red: ${r(red)}\nMáscara: ${r(mask)}\nBroadcast: ${r(broadcast)}\nHosts disponibles: ${hosts > 0 ? hosts : 0}`; }),
+  L('k', 'broadcast', 'network_check', 'Dirección de broadcast', 'Calcula la dirección de broadcast de una red.', [I('IP', '192.168.1.10'), I('Máscara', '255.255.255.0')],
+    (ip, mask) => { const parts = (ip || '192.168.1.10').split('.').map(Number); const m = (mask || '255.255.255.0').split('.').map(Number); const ipNum = (parts[0] << 24) | (parts[1] << 16) | (parts[2] << 8) | parts[3]; const maskNum = (m[0] << 24) | (m[1] << 16) | (m[2] << 8) | m[3]; const bc = ipNum | (~maskNum >>> 0); const r = n => `${(n >>> 24) & 255}.${(n >>> 16) & 255}.${(n >>> 8) & 255}.${n & 255}`; return `Broadcast: ${r(bc)}`; }),
+  L('k', 'macaddress', 'wifi', 'MAC address aleatorio', 'Genera una dirección MAC aleatoria.', [],
+    () => Array.from({ length: 6 }, () => Math.floor(Math.random() * 256).toString(16).padStart(2, '0')).join(':').toUpperCase()),
+  L('k', 'ipv4aleatorio', 'wifi', 'IPv4 aleatorio', 'Genera una dirección IPv4 aleatoria.', [],
+    () => Array.from({ length: 4 }, () => Math.floor(Math.random() * 256)).join('.')),
+  L('k', 'validaripv4', 'wifi', 'Validar IPv4', 'Comprueba si una dirección IPv4 es válida.', [I('IP', '192.168.1.1')],
+    ip => /^(\d{1,3}\.){3}\d{1,3}$/.test(ip || '') && (ip || '').split('.').every(n => parseInt(n) <= 255) ? '✅ IPv4 válida' : '❌ IPv4 inválida'),
+  L('k', 'useragent', 'devices', 'User-Agent aleatorio', 'Genera un User-Agent para navegador.', [],
+    () => pick(['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36', 'Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15'])),
+  L('k', 'cookiesesion', 'vpn_key', 'Cookie de sesión', 'Genera una cookie de sesión aleatoria.', [I('Largo', '32', '32')],
+    n => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'; const r = crypto.getRandomValues(new Uint8Array(Math.min(128, Math.max(16, num(n, 32) | 0)))); return Array.from(r, x => a[x % a.length]).join(''); }),
+  L('k', 'tokenjwt', 'vpn_key', 'Token JWT simulado', 'Genera la estructura de un JWT simulado (solo pruebas).', [],
+    () => { const h = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' })); const p = btoa(JSON.stringify({ sub: '1234567890', name: 'Usuario', iat: Math.floor(Date.now() / 1000) })); const s = 'firma_simulada'; return `${h}.${p}.${s}`; }),
+  L('k', 'numeropedido', 'receipt', 'Número de pedido', 'Genera un número de pedido para e-commerce.', [],
+    () => `ORD-${new Date().getFullYear()}-${Array.from({ length: 6 }, () => Math.floor(Math.random() * 10)).join('')}`),
+  L('k', 'codigotracking', 'local_shipping', 'Código de tracking', 'Genera un código de seguimiento de paquete.', [],
+    () => `${pick(['ES','US','MX','FR'])}${Array.from({ length: 12 }, () => Math.floor(Math.random() * 10)).join('')}${pick(['AA','BB','CC','DD'])}`),
+  L('n', 'raizcuadrada', 'functions', 'Raíz cuadrada', 'Calcula la raíz cuadrada de un número.', [I('Número', '25', '25')],
+    n => { const v = num(n, 25); return v < 0 ? 'No tiene raíz real' : `√${v} = ${Math.sqrt(v).toFixed(4)}`; }),
+  L('n', 'raizcubica', 'functions', 'Raíz cúbica', 'Calcula la raíz cúbica de un número.', [I('Número', '27', '27')],
+    n => { const v = num(n, 27); return `∛${v} = ${Math.sign(v) * Math.pow(Math.abs(v), 1/3).toFixed(4)}`; }),
+  L('n', 'logaritmo', 'functions', 'Logaritmo', 'Calcula logaritmo natural (ln) o base 10.', [I('Número', '100', '100'), O('Base', 'e (natural)', '10')],
+    (n, base) => { const v = num(n, 100); if (v <= 0) return 'El número debe ser mayor que 0'; const r = base === '10' ? Math.log10(v) : Math.log(v); return `log${base === '10' ? '10' : 'e'}(${v}) = ${r.toFixed(4)}`; }),
+  L('n', 'trigonometria', 'functions', 'Seno, coseno, tangente', 'Calcula funciones trigonométricas de un ángulo en grados.', [I('Ángulo (grados)', '45', '45')],
+    g => { const rad = num(g, 45) * Math.PI / 180; return `Ángulo: ${num(g, 45)}°\nsen: ${Math.sin(rad).toFixed(4)}\ncos: ${Math.cos(rad).toFixed(4)}\ntan: ${Math.tan(rad).toFixed(4)}`; }),
+  L('n', 'gradosradianes', 'functions', 'Grados ↔ Radianes', 'Convierte entre grados y radianes.', [I('Valor', '180', '180'), O('De', 'Grados', 'Radianes')],
+    (v, de) => { const val = num(v, 180); return de === 'Grados' ? `${val}° = ${(val * Math.PI / 180).toFixed(4)} rad` : `${val} rad = ${(val * 180 / Math.PI).toFixed(2)}°`; }),
+  L('n', 'areatrapecio', 'functions', 'Área de un trapecio', 'Calcula el área de un trapecio.', [I('Base mayor', '10', '10'), I('Base menor', '6', '6'), I('Altura', '4', '4')],
+    (bm, bm2, h) => `Área: ${((num(bm, 10) + num(bm2, 6)) * num(h, 4) / 2).toFixed(2)}`),
+  L('n', 'volumencilindro', 'functions', 'Volumen de un cilindro', 'Calcula el volumen de un cilindro.', [I('Radio', '3', '3'), I('Altura', '10', '10')],
+    (r, h) => `Volumen: ${(Math.PI * num(r, 3) * num(r, 3) * num(h, 10)).toFixed(2)}`)
+];
+
+const extras7 = [...FUNCS7];
+extras.push(...extras7);
+
+/* ============================================================
+   APIs ADICIONALES DE apisgratis.com (sin auth, sin key)
+   ============================================================ */
+const APIS3 = [
+  // ---- Frases y datos ----
+  ap('t', 'catfacts2', 'pets', 'Datos de gatos (v2)', 'Un dato curioso sobre gatos.', [], async () => { const d = await J('https://meowfacts.herokuapp.com/'); return { t: d.data[0] }; }),
+  ap('t', 'dogfacts2', 'pest_control_rodent', 'Datos de perros (v2)', 'Un dato aleatorio sobre perros.', [], async () => { const d = await J('https://dog-api.kinduff.com/api/facts'); return { t: d.facts[0] }; }),
+  ap('t', 'uselessfacts', 'lightbulb', 'Dato inútil al azar', 'Un dato inútil y curioso.', [], async () => { const d = await J('https://uselessfacts.jsph.pl/random.json?language=es'); return { t: d.text }; }),
+  ap('t', 'adviceslip2', 'lightbulb', 'Consejo resbaladizo', 'Otro consejo breve aleatorio.', [], async () => { const d = await J('https://api.adviceslip.com/advice'); return { t: d.slip.advice }; }),
+  ap('t', 'programmingquotes', 'code', 'Cita de programación', 'Cita célebre sobre programación.', [], async () => { const d = await J('https://programming-quotes-api.herokuapp.com/quotes/random'); return { t: `"${d.en}" — ${d.author}` }; }),
+  ap('t', 'stoicism', 'format_quote', 'Estoicismo', 'Cita estoica aleatoria.', [], async () => { const d = await J('https://stoicquotesapi.com/random'); return { t: `"${d.quote}" — ${d.author}` }; }),
+  ap('t', 'zenquotes2', 'format_quote', 'Cita zen (v2)', 'Otra cita célebre con autor.', [], async () => { const d = await J('https://zenquotes.io/api/random'); return { t: `"${d[0].q}" — ${d[0].a}` }; }),
+  ap('t', 'theysaidso', 'format_quote', 'They Said So', 'Cita célebre de they said so.', [], async () => { const d = await J('https://quotes.rest/qod?category=inspire'); return { t: `"${d.contents.quotes[0].quote}" — ${d.contents.quotes[0].author}` }; }),
+
+  // ---- Anime y personajes ----
+  ap('a', 'animefacts', 'movie', 'Datos de anime', 'Un dato aleatorio sobre anime.', [], async () => { const d = await J('https://anime-facts-rest-api.herokuapp.com/api/v1'); return { t: d.data }; }),
+  ap('a', 'animechan', 'tv', 'Cita de anime', 'Una cita aleatoria de un anime.', [], async () => { const d = await J('https://animechan.vercel.app/api/random'); return { t: `"${d.quote}" — ${d.character} (${d.anime})` }; }),
+  ap('a', 'waifuim', 'favorite', 'Waifu.im', 'Imagen anime SFW de waifu.im.', [], async () => { const d = await J('https://waifu.im/api'); return { img: d.url }; }),
+  ap('a', 'catboy', 'pets', 'Imagen Catboy', 'Imagen aleatoria de catboys.com.', [], async () => { const d = await J('https://catboys.com/api/img'); return { img: d.url }; }),
+  ap('a', 'nekosbest2', 'pets', 'Nekos.best (v2)', 'Arte anime SFW aleatorio.', [], async () => { const d = await J('https://nekos.best/api/v2/neko'); return { t: d.results[0].anime_name || '', img: d.results[0].url }; }),
+  ap('a', 'ghibli2', 'movie', 'Película Ghibli (v2)', 'Otra película de Studio Ghibli.', [], async () => { const d = await J('https://ghibliapi.herokuapp.com/films'); const f = pick(d); return { t: `${f.title} · ${f.release_date}\n${f.description.slice(0, 300)}`, img: f.image }; }),
+
+  // ---- Animales ----
+  ap('z', 'axolotl', 'pets', 'Axolotl', 'Foto de un axolotl.', [], async () => ({ img: `https://theaxolotlapi.netlify.app/images/random` })),
+  ap('z', 'shibe', 'pets', 'Shibe Inu', 'Foto de shibe inu aleatorio.', [], async () => { const d = await J('https://shibe.online/api/shibes?count=1'); return { img: d[0] }; }),
+  ap('z', 'randomdog', 'pets', 'Perro aleatorio (v2)', 'Otra foto de perro aleatorio.', [], async () => ({ img: `https://random.dog/woof.json?ref=${rnd(1,99999)}` }).then(async () => { const d = await J('https://random.dog/woof.json'); return { img: d.url }; })),
+  ap('z', 'randomduck', 'flutter_dash', 'Pato aleatorio', 'Foto de un pato aleatorio.', [], async () => { const d = await J('https://random-d.uk/api/random'); return { img: d.url }; }),
+  ap('z', 'randomfox', 'pest_control_rodent', 'Zorro aleatorio (v2)', 'Otra foto de zorro.', [], async () => { const d = await J('https://randomfox.ca/floof/'); return { img: d.image }; }),
+  ap('z', 'catfactsimg', 'psychology_alt', 'Gato con dato', 'Imagen de gato con dato curioso.', [], async () => ({ img: `https://cataas.com/cat/says/${enc('Tsuki')}` })),
+  ap('z', 'placebear2', 'nature', 'Oso (v2)', 'Otra imagen de oso placeholder.', [I('Ancho', '300'), I('Alto', '300')], async (w, h) => ({ img: `https://placebear.com/${w || 300}/${h || 300}` })),
+
+  // ---- Mundo y utilidades ----
+  ap('w', 'ipify', 'wifi', 'Tu IP pública', 'Muestra tu dirección IP pública.', [], async () => { const d = await J('https://api.ipify.org?format=json'); return { t: `Tu IP: ${d.ip}` }; }),
+  ap('w', 'ipinfo2', 'network_check', 'Info de IP (ipinfo)', 'Detalles de una IP.', [I('IP', '8.8.8.8', '8.8.8.8')], async ip => { const d = await J(`https://ipinfo.io/${ip || '8.8.8.8'}/json`); return { t: `${d.ip} · ${d.city}, ${d.region}, ${d.country}\n${d.org}` }; }),
+  ap('w', 'country2', 'flag', 'País al azar (v2)', 'Otro país con su información.', [], async () => { const d = pick(await J('https://restcountries.com/v3.1/all?fields=name,capital,population,region,flags')); return { t: `${d.name.common}\nCapital: ${(d.capital || ['—'])[0]} · ${d.population.toLocaleString('es')} hab.`, img: d.flags.png }; }),
+  ap('w', 'universidades', 'school', 'Universidades por país', 'Lista de universidades de un país.', [I('País', 'Mexico', 'Mexico')], async p => { const d = await J(`https://universities.hipolabs.com/search?country=${enc(p || 'Mexico')}`); return { t: d.slice(0, 5).map(u => u.name).join('\n') }; }),
+  ap('w', 'isbn', 'book', 'Libro por ISBN', 'Datos de un libro por su ISBN.', [I('ISBN', '9780140328721', '9780140328721')], async isbn => { try { const d = await J(`https://openlibrary.org/isbn/${isbn || '9780140328721'}.json`); return { t: `${d.title}\n${(d.authors || []).map(a => a.name).join(', ')}` }; } catch (e) { return { t: 'ISBN no encontrado' }; } }),
+  ap('w', 'frankfurter', 'currency_exchange', 'Tipo de cambio (Frankfurter)', 'Tipo de cambio actual de Frankfurter.', [I('Desde', 'USD', 'USD'), I('Hacia', 'EUR', 'EUR')], async (de, a) => { const d = await J(`https://api.frankfurter.dev/latest?from=${de || 'USD'}&to=${a || 'EUR'}`); return { t: `1 ${de || 'USD'} = ${d.rates[a || 'EUR'].toFixed(4)} ${a || 'EUR'}` }; }),
+
+  // ---- Clima y espacio ----
+  ap('p', 'openmeteo2', 'partly_cloudy_day', 'Clima Open-Meteo (v2)', 'Clima actual de Open-Meteo.', [I('Latitud', '40.7128', '40.7128'), I('Longitud', '-74.0060', '-74.0060')], async (lat, lon) => { const d = await J(`https://api.open-meteo.com/v1/forecast?latitude=${lat || 40.7128}&longitude=${lon || -74.0060}&current=temperature_2m,relative_humidity_2m,wind_speed_10m`); const c = d.current; return `🌡 ${c.temperature_2m}°C · 💧 ${c.relative_humidity_2m}% · 💨 ${c.wind_speed_10m} km/h`; }),
+  ap('p', 'sunrise', 'wb_twilight', 'Amanecer y atardecer', 'Hora del sol según latitud y longitud.', [I('Latitud', '40.7128'), I('Longitud', '-74.0060')], async (lat, lon) => { const d = await J(`https://api.sunrise-sunset.org/json?lat=${lat || 40.7128}&lng=${lon || -74.0060}&formatted=0`); return { t: `🌅 ${d.results.sunrise}\n🌇 ${d.results.sunset}` }; }),
+  ap('p', 'iss2', 'satellite_alt', 'ISS (v2)', 'Posición actual de la Estación Espacial.', [], async () => { const d = await J('https://api.open-notify.org/iss-now.json'); return { t: `Lat ${d.iss_position.latitude}° · Lon ${d.iss_position.longitude}°` }; }),
+  ap('p', 'nasapod2', 'rocket_launch', 'NASA APOD (v2)', 'Foto astronómica del día (NASA).', [], async () => { const d = await J('https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY'); return { t: `${d.title}\n${(d.explanation || '').slice(0, 300)}`, img: d.media_type === 'image' ? d.url : null }; }),
+  ap('p', 'wttr', 'wb_sunny', 'Clima wttr.in', 'Clima en formato texto de wttr.in.', [I('Ciudad', 'Madrid', 'Madrid')], async c => { const d = await J(`https://wttr.in/${enc(c || 'Madrid')}?format=j1`); const cur = d.current_condition[0]; return `🌡 ${cur.temp_C}°C · ${cur.weatherDesc[0].value}\n💧 ${cur.humidity}% · 💨 ${cur.windspeedKmph} km/h`; }),
+
+  // ---- Libros ----
+  ap('r', 'openlibrary2', 'local_library', 'Buscar libro (v2)', 'Buscar libro en Open Library.', [I('Título', 'El principito', 'El principito')], async q => { const d = (await J(`https://openlibrary.org/search.json?q=${enc(q || 'el principito')}&limit=3`)).docs; return { t: d.map(b => `${b.title} (${b.first_publish_year || '?'})`).join('\n') }; }),
+
+  // ---- Entretenimiento ----
+  ap('m', 'chucknorris2', 'sentiment_very_satisfied', 'Chuck Norris (v2)', 'Otro chiste de Chuck Norris.', [], async () => { const d = await J('https://api.chucknorris.io/jokes/random'); return { t: d.value }; }),
+  ap('m', 'dadjokes2', 'face_6', 'Chiste de papá (v2)', 'Otro chiste de papá.', [], async () => { const res = await fetch('https://icanhazdadjoke.com/', { headers: { Accept: 'application/json' } }); if (!res.ok) throw 0; const d = await res.json(); return { t: d.joke }; }),
+  ap('m', 'uselessfacts2', 'lightbulb', 'Dato inútil (v2)', 'Otro dato inútil.', [], async () => { const d = await J('https://uselessfacts.jsph.pl/random.json?language=es'); return { t: d.text }; }),
+  ap('m', 'yesno2', 'help', 'Sí o No (v2)', 'Otra respuesta sí o no con GIF.', [], async () => { const d = await J('https://yesno.wtf/api'); return { t: d.answer.toUpperCase(), img: d.image }; }),
+
+  // ---- Juegos ----
+  ap('a', 'deckofcards', 'credit_card', 'Baraja de cartas', 'Saca una carta de una baraja.', [], async () => { const d = await J('https://deckofcardsapi.com/api/deck/new/draw/?count=1'); const c = d.cards[0]; return { t: `${c.value} de ${c.suit}`, img: c.image }; }),
+  ap('a', 'xkcd2', 'photo_library', 'Cómics xkcd', 'Cómic aleatorio de xkcd.', [], async () => { const d = await J('https://xkcd.com/info.0.json'); return { t: `${d.title}\n${d.alt}`, img: d.img }; }),
+  ap('a', 'swapi2', 'public', 'Star Wars (v2)', 'Personaje aleatorio de Star Wars.', [], async () => { const d = await J(`https://swapi.dev/api/people/${rnd(1, 83)}/`); return { t: `${d.name}\n${d.species} · ${d.homeworld}` }; }),
+
+  // ---- Geocodificación ----
+  ap('w', 'postalcodes', 'local_post_office', 'Código postal (España)', 'Busca un código postal de España.', [I('Código postal', '28001', '28001')], async cp => { const d = await J(`https://api.zippopotam.us/ES/${cp || '28001'}`); const l = d.places[0]; return { t: `${d['post code']} · ${l['place name']}, ${l.state}, ${d.country}` }; }),
+
+  // ---- Música ----
+  ap('w', 'itunes', 'music_note', 'Buscar en iTunes', 'Busca música en iTunes.', [I('Término', 'tsuki', 'tsuki')], async q => { const d = await J(`https://itunes.apple.com/search?term=${enc(q || 'tsuki')}&limit=5&entity=song`); return { t: d.results.map(r => `${r.artistName} - ${r.trackName}`).join('\n') }; }),
+
+  // ---- Desarrollo ----
+  ap('w', 'jsonplaceholder2', 'description', 'Comentario JSONPlaceholder', 'Comentario ficticio de JSONPlaceholder.', [], async () => { const d = await J('https://jsonplaceholder.typicode.com/comments/1'); return { t: `${d.name}\n${d.email}\n${d.body}` }; }),
+  ap('w', 'httpbin2', 'network_check', 'Headers de petición', 'Muestra los headers enviados.', [], async () => { const d = await J('https://httpbin.org/headers'); return { t: JSON.stringify(d.headers, null, 2) }; }),
+];
+
+const extrasAPIS3 = [...APIS3];
+extras.push(...extrasAPIS3);
+const FUNCS8 = [
+  L('x', 'titlecase2', 'title', 'Título capitalizado', 'Cada palabra con mayúscula inicial.', [TX],
+    t => (t || 'hola mundo').split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ')),
+  L('x', 'alternar', 'format_line', 'Mayús/min alternado', 'Texto alternado sPoNgEcAsE.', [TX],
+    t => [...(t || 'hola mundo')].map((c, i) => i % 2 === 0 ? c.toUpperCase() : c.toLowerCase()).join('')),
+  L('x', 'ocultarvocales', 'spellcheck', 'Ocultar vocales', 'Reemplaza vocales por guion bajo.', [TX],
+    t => (t || 'hola mundo').replace(/[aeiouáéíóú]/gi, '_')),
+  L('x', 'solo_numeros', 'looks_one', 'Solo números', 'Extrae solo los dígitos de un texto.', [TX],
+    t => (t || 'abc123def456').replace(/\D/g, '')),
+  L('x', 'solo_letras', 'text_fields', 'Solo letras', 'Extrae solo las letras de un texto.', [TX],
+    t => (t || 'abc123def456').replace(/[^a-zA-ZáéíóúñÑ]/g, '')),
+  L('x', 'invertirmayus', 'format_size', 'Invertir mayúsculas', 'Mayúsculas a minúsculas y viceversa.', [TX],
+    t => [...(t || 'HoLa MuNdO')].map(c => c === c.toUpperCase() ? c.toLowerCase() : c.toUpperCase()).join('')),
+  L('x', 'contarpalabrasunicas', 'format_list_numbered', 'Palabras únicas', 'Cuenta cuántas palabras diferentes hay.', [TX],
+    t => { const ws = words((t || 'hola hola mundo mundo').toLowerCase()); return `Únicas: ${[...new Set(ws)].length}\nTotal: ${ws.length}`; }),
+  L('x', 'primera_letra', 'text_format', 'Primera letra de cada palabra', 'Extrae las iniciales de cada palabra.', [TX],
+    t => words(t || 'hola mundo bonito').map(w => w[0].toUpperCase()).join('')),
+  L('x', 'ultima_letra', 'text_format', 'Última letra de cada palabra', 'Extrae la última letra de cada palabra.', [TX],
+    t => words(t || 'hola mundo bonito').map(w => w[w.length - 1].toUpperCase()).join('')),
+  L('x', 'longitud_promedio', 'analytics', 'Longitud promedio de palabra', 'Calcula el largo promedio de las palabras.', [TX],
+    t => { const ws = words(t || 'hola mundo'); const prom = ws.reduce((a, w) => a + w.length, 0) / ws.length; return `Promedio: ${prom.toFixed(2)} letras`; }),
+  L('x', 'palabra_mas_larga', 'format_list_numbered', 'Palabra más larga', 'Encuentra la palabra más extensa.', [TX],
+    t => { const ws = words(t || 'hola mundo extraordinario'); const masLarga = ws.reduce((a, b) => a.length > b.length ? a : b); return masLarga; }),
+  L('x', 'palabra_mas_corta', 'format_list_numbered', 'Palabra más corta', 'Encuentra la palabra más corta.', [TX],
+    t => { const ws = words(t || 'hola mundo extraordinario'); const masCorta = ws.reduce((a, b) => a.length < b.length ? a : b); return masCorta; }),
+  L('x', 'borrar_espacios_final', 'format_align_justify', 'Quitar espacios finales', 'Elimina espacios al inicio y final de cada línea.', [TX],
+    t => (t || '  línea 1  \n  línea 2  ').split('\n').map(l => l.trim()).join('\n')),
+  L('x', 'numerar_lineas', 'format_list_numbered', 'Numerar líneas', 'Añade número a cada línea de texto.', [TX],
+    t => (t || 'línea 1\nlínea 2\nlínea 3').split('\n').map((l, i) => `${i + 1}. ${l}`).join('\n')),
+  L('x', 'quitar_numeros_linea', 'format_list_numbered', 'Quitar números de línea', 'Elimina "1. " al inicio de cada línea.', [TX],
+    t => (t || '1. hola\n2. mundo\n3. test').replace(/^\d+\.\s+/gm, '')),
+  L('x', 'unir_lineas', 'merge_type', 'Unir líneas', 'Une todas las líneas en una sola separadas por espacio.', [TX],
+    t => (t || 'línea 1\nlínea 2\nlínea 3').split('\n').map(l => l.trim()).filter(Boolean).join(' ')),
+  L('x', 'separar_palabras', 'format_list_numbered', 'Separar palabras', 'Pone cada palabra en una línea diferente.', [TX],
+    t => words(t || 'hola mundo bonito').join('\n')),
+  L('x', 'texto_a_array', 'list', 'Texto a array JSON', 'Convierte palabras separadas por coma en un array JSON.', [I('Palabras', 'manzana, pera, uva')],
+    t => JSON.stringify(list(t || 'manzana, pera, uva'))),
+  L('x', 'array_a_texto', 'list', 'Array a texto', 'Une un array JSON en texto separado por comas.', [I('Array JSON', '["manzana","pera","uva"]')],
+    t => { try { return JSON.parse(t || '["a","b"]').join(', '); } catch (e) { return 'JSON inválido'; } }),
+  L('x', 'repetir_caracter', 'text_format', 'Repetir carácter', 'Repite un carácter N veces.', [I('Carácter', '*'), I('Veces', '10', '10')],
+    (c, n) => (c || '*').repeat(Math.min(100, Math.max(1, num(n, 10) | 0)))),
+  L('x', 'centrar_texto', 'format_align_center', 'Centrar texto', 'Centra cada línea según el ancho dado.', [TX, I('Ancho', '40', '40')],
+    (t, w) => (t || 'hola\nmundo').split('\n').map(l => l.padStart(Math.floor((num(w, 40) - l.length) / 2) + l.length).padEnd(num(w, 40))).join('\n')),
+  L('x', 'caja_de_texto', 'border_all', 'Caja de texto simple', 'Pone el texto dentro de una caja ASCII.', [TX],
+    t => { const ws = words(t || 'Hola mundo'); const ancho = Math.max(...ws.map(w => w.length)) + 4; const linea = '═'.repeat(ancho); return `╔${linea}╗\n${ws.map(w => `║ ${w.padEnd(ancho - 4)} ║`).join('\n')}\n╚${linea}╝`; }),
+  L('x', 'texto_aleatorio_mayus', 'shuffle', 'Texto aleatorio mayúsculas', 'Genera una cadena aleatoria de mayúsculas.', [I('Longitud', '10', '10')],
+    n => Array.from({ length: Math.min(50, Math.max(1, num(n, 10) | 0)) }, () => String.fromCharCode(65 + Math.floor(Math.random() * 26))).join('')),
+  L('x', 'contraseña_fonética', 'vpn_key', 'Contraseña fonética', 'Contraseña fácil de dictar por teléfono.', [I('Longitud', '8', '8')],
+    n => { const silabas = ['ba','be','bi','bo','bu','ca','ce','ci','co','cu','da','de','di','do','du']; return Array.from({ length: Math.min(20, Math.max(2, num(n, 8) | 0)) }, () => pick(silabas)).join(''); }),
+  L('x', 'hash_sha256_simulado', 'fingerprint', 'Hash simulado (visual)', 'Muestra una representación visual tipo hash (no criptográfico).', [TX],
+    t => { let h = 0; for (const c of (t || 'hola')) h = ((h << 5) - h + c.charCodeAt(0)) | 0; return Math.abs(h).toString(16).padStart(8, '0'); })
+];
+
+const extras8 = [...FUNCS8];
+extras.push(...extras8);
+
+/* ============================================================
+   100 FUNCIONES NUEVAS · Bloque 6 de 4: Generadores creativos (25)
+   ============================================================ */
+const FUNCS9 = [
+  L('g', 'nombrebanda', 'music_note', 'Nombre de banda musical', 'Nombre para una banda o grupo.', [],
+    () => `${pick(['Los','The','Silent','Electric','Neon','Lunar','Crimson','Velvet'])} ${pick(['Estrella','Luna','Sombra','Fuego','Trueno','Viento','Océano','Cielo'])} ${pick(['Band','Project','Sounds','Collective','Movement','Squad','Crew','Underground'])}`),
+  L('g', 'nombrediscografica', 'album', 'Nombre de discográfica', 'Nombre para un sello discográfico.', [],
+    () => `${pick(['Neon','Velvet','Silver','Golden','Electric','Deep','Pure','True'])} ${pick(['Records','Music','Sounds','Label','Productions','Audio','Disc','Tone'])}`),
+  L('g', 'nombrefestival', 'event', 'Nombre de festival', 'Nombre para un festival de música o arte.', [],
+    () => `${pick(['Festival','Feria','Encuentro','Muestra','Celebración'])} ${pick(['del Sonido','de las Artes','del Verano','de la Luna','de la Luz','del Ritmo','del Color','del Alma'])}`),
+  L('g', 'nombrepodcast', 'podcast', 'Nombre de podcast', 'Nombre para un podcast.', [],
+    () => `${pick(['La','El','En','Sin','Con','Entre','Sobre','Hacia'])} ${pick(['voz','mente','alma','corazón','tiempo','espacio','vida','mundo'])} ${pick(['podcast','audio','show','stream','canal','onda','frecuencia','señal'])}`),
+  L('g', 'nombrecanalyoutube', 'ondemand_video', 'Nombre de canal YouTube', 'Nombre para un canal de YouTube.', [],
+    () => `${pick(['El','La','Canal de','Mundo de','Vida de','Diario de','Aventuras de','Historias de'])} ${pick(['tsuki','luna','gamer','anime','tech','comida','viaje','arte'])}`),
+  L('g', 'nombretwitch', 'live_tv', 'Nombre de canal Twitch', 'Nombre para un canal de Twitch.', [],
+    () => `${pick(['xX_','_Xx','',''])} ${pick(['Lunar','Neon','Silent','Crimson','Void','Shadow','Neo','Hyper'])} ${pick(['_Gaming','_Stream','_Play','_Live','_TV','_Zone','_Hub','_World'])}`),
+  L('g', 'nombrediscord', 'group', 'Nombre de servidor Discord', 'Nombre para un servidor de Discord.', [],
+    () => `${pick(['El','La','La Casa','El Refugio','El Club','La Tribu','La Guardia','La Hermandad'])} ${pick(['de la Luna','del Eclipse','del Abismo','del Dragón','de las Estrellas','del Vacío','del Alba','del Crepúsculo'])}`),
+  L('g', 'nombrequipoesports', 'sports_esports', 'Nombre de equipo esports', 'Nombre para un equipo de deportes electrónicos.', [],
+    () => `${pick(['Team','Clan','Squad','Crew','Force','Guardians','Legacy','Phoenix'])} ${pick(['Black','White','Red','Blue','Silver','Gold','Neon','Dark'])} ${pick(['Wolf','Tiger','Dragon','Eagle','Shark','Phantom','Storm','Blaze'])}`),
+  L('g', 'nombregrupowhatsapp', 'chat', 'Nombre de grupo WhatsApp', 'Nombre para un grupo de WhatsApp.', [],
+    () => `${pick(['Los','Las','El','La','La Pandilla','La Tropa','La Banda','La Familia'])} ${pick(['del Barrio','del Cole','de la Oficina','del Gym','del Parque','de la Noche','del Día','del Fin de Semana'])}`),
+  L('g', 'nombremascotaexotica', 'pets', 'Nombre de mascota exótica', 'Nombre para serpiente, lagarto, pájaro, etc.', [],
+    () => pick(['Zeus','Atena','Loki','Freya','Odin','Isis','Ra','Anubis','Apolo','Artemisa','Hades','Persefone','Hércules','Afrodita','Ares','Deméter'])),
+  L('g', 'nombrerobot', 'smart_toy', 'Nombre de robot', 'Nombre para un robot o IA.', [],
+    () => `${pick(['X','Z','Q','V','N','R','T','K'])}-${pick(['7','9','3','1','5','8','2','4'])}${pick(['X','Z','Q','V','N','R','T','K'])}${Math.floor(Math.random()*100)}`),
+  L('g', 'nombreestacionespacial', 'satellite', 'Nombre de estación espacial', 'Nombre para una estación o nave espacial.', [],
+    () => `${pick(['Estación','Nave','Base','Portal','Puerta','Centro','Nodo','Hub'])} ${pick(['Alfa','Beta','Gamma','Delta','Omega','Sigma','Zenith','Nadir'])} ${pick(['I','II','III','IV','V','VI','VII','VIII'])}`),
+  L('g', 'nombredragon', 'dragon', 'Nombre de dragón', 'Nombre para un dragón de fantasía.', [],
+    () => `${pick(['Ignis','Draco','Pyrrh','Ignis','Sulfur','Magma','Lava','Ember'])} ${pick(['el Rojo','el Negro','el Dorado','el Plateado','el Verde','el Azul','el Blanco','el Violeta'])}`),
+  L('g', 'nombreespadamagica', 'swords', 'Nombre de espada mágica', 'Nombre para una espada encantada.', [],
+    () => `${pick(['Hoja','FilO','Luz','Sombra','Fuego','Hielo','Trueno','Runa'])} ${pick(['del Alba','del Eclipse','del Abismo','del Dragón','de las Estrellas','del Vacío','del Alba','del Crepúsculo'])}`),
+  L('g', 'nombrearmadura', 'shield', 'Nombre de armadura', 'Nombre para una armadura o conjunto.', [],
+    () => `${pick(['Armadura','Cota','Placas','Escama','Cuero','Malla','Forja','Hierro'])} ${pick(['del Guardián','del Guerrero','del Paladín','del Caballero','del Señor','del Rey','del Dragón','del Dios'])}`),
+  L('g', 'nombrepocion', 'potion', 'Nombre de poción', 'Nombre para una poción mágica.', [],
+    () => `${pick(['Poción','Elixir','Filtro','Esencia','Destilado','Brew','Suero','Tónico'])} ${pick(['de la Vida','de la Fuerza','de la Sabiduría','de la Sanación','de la Invisibilidad','de la Velocidad','de la Fuego','del Hielo'])}`),
+  L('g', 'nombreruna', 'category', 'Nombre de runa', 'Nombre para una runa o símbolo mágico.', [],
+    () => pick(['Fehu','Uruz','Thurisaz','Ansuz','Raido','Kenaz','Gebo','Wunjo','Hagalaz','Nauthiz','Isa','Jera','Eihwaz','Pertho','Algiz','Sowilo'])),
+  L('g', 'nombreclanvikingo', 'people', 'Nombre de clan vikingo', 'Nombre para un clan nórdico/vikingo.', [],
+    () => `${pick(['Clan','Tribu','Casa','Hogar','Familia','Línea','Sangre','Hijos'])} ${pick(['de Thor','de Odín','de Freya','de Loki','de Heimdall','de Tyr','de Balder','de Vidar'])}`),
+  L('g', 'nombregremio', 'shield', 'Nombre de gremio', 'Nombre para un gremio de RPG.', [],
+    () => `${pick(['Gremio','Hermandad','Orden','Círculo','Sociedad','Liga','Pacto','Alianza'])} ${pick(['de los Magos','de los Cazadores','de los Ladrones','de los Guerreros','de los Sanadores','de los Arqueros','de los Paladines','de los Nigromantes'])}`),
+  L('g', 'nombretiendafantasia', 'store', 'Nombre de tienda de fantasía', 'Nombre para una tienda en un mundo de fantasía.', [],
+    () => `${pick(['La','El','La Tienda','El Rincón','La Casa','El Mercado','La Bodega','El Almacén'])} ${pick(['del Mago','del Hechicero','del Alquimista','del Hermano','del Aventurero','del Errante','del Sabio','del Enano'])}`),
+  L('g', 'nombrerestaurantefantasia', 'restaurant', 'Nombre de restaurante de fantasía', 'Nombre para un taberna o restaurante en un mundo de fantasía.', [],
+    () => `${pick(['La','El','La Taberna','El Fogón','La Casona','El Salón','La Posada','El Refugio'])} ${pick(['del Dragón','del Unicornio','del Grifo','del Fénix','del Hydra','del Quimera','del Basilisco','del Kraken'])}`),
+  L('g', 'nombreheroe', 'person', 'Nombre de héroe', 'Nombre para un héroe o heroína.', [],
+    () => `${pick(['Valiente','Fuerte','Sabio','Justo','Noble','Leal','Corajudo','Honrado'])} ${pick(['del Norte','del Sur','del Este','del Oeste','del Alba','del Crepúsculo','del Mediodía','de la Medianoche'])}`),
+  L('g', 'nombrevillano', 'sentiment_very_dissatisfied', 'Nombre de villano', 'Nombre para un villano o villana.', [],
+    () => `${pick(['Oscuro','Siniestro','Malvado','Cruel','Frío','Sombrío','Tenebroso','Maligno'])} ${pick(['del Abismo','del Vacío','de las Sombras','del Caos','del Dolor','del Miedo','del Odio','del Rencor'])}`),
+  L('g', 'nombrefamiliareal', 'family_restroom', 'Nombre de familia real', 'Nombre para una casa noble o familia real.', [],
+    () => `${pick(['Casa','Hogar','Linaje','Dinastía','Familia','Clan','Sangre','Casa'])} ${pick(['de los Lannister','de los Stark','de los Targaryen','de los Baratheon','de los Tully','de los Arryn','de los Martell','de los Tyrell'])}`),
+  L('g', 'nombretiendaotecnologia', 'store', 'Nombre de tienda de tecnología', 'Nombre para una tienda de tech o startup.', [],
+    () => `${pick(['Tech','Neo','Cyber','Digital','Smart','Ultra','Fast','Pure'])} ${pick(['Hub','Lab','Store','Shop','Gadgets','Devices','Tech','Systems'])} ${pick(['Store','Hub','Lab','Shop','Center','Space','Zone','World'])}`),
+  L('g', 'nombreappfitness', 'fitness_center', 'Nombre de app de fitness', 'Nombre para una aplicación de ejercicio.', [],
+    () => `${pick(['Fit','Strong','Power','Active','Health','Well','Vital','Pure'])} ${pick(['App','Go','Plus','Pro','Max','Hub','Life','Body'])}`)
+];
+
+const extras9 = [...FUNCS9];
+extras.push(...extras9);
+
+/* ============================================================
+   100 FUNCIONES NUEVAS · Bloque 7 de 4: Finanzas y negocios (25)
+   ============================================================ */
+const FUNCS10 = [
+  L('c', 'ahorro_mes', 'savings', 'Ahorro mensual necesario', 'Cuánto ahorrar al mes para llegar a una meta en X años.', [I('Meta', '10000', '10000'), I('Años', '5', '5'), I('Tasa anual %', '2', '2')],
+    (meta, años, tasa) => { const M = num(meta, 10000); const n = num(años, 5) * 12; const i = num(tasa, 2) / 100 / 12; const aporte = M * i / (Math.pow(1 + i, n) - 1); return `Meta: $${M.toFixed(2)}\nAhorrar/mes: $${aporte.toFixed(2)}\nTotal aportado: $${(aporte * n).toFixed(2)}`; }),
+  L('c', 'deuda_tarjeta', 'credit_card', 'Pago de tarjeta de crédito', 'Cuánto tardarás en pagar una tarjeta pagando el mínimo.', [I('Saldo', '5000', '5000'), I('Tasa anual %', '18', '18'), I('Pago mensual', '200', '200')],
+    (saldo, tasa, pago) => { const S = num(saldo, 5000); const i = num(tasa, 18) / 100 / 12; const p = num(pago, 200); const meses = Math.ceil(-Math.log(1 - (S * i) / p) / Math.log(1 + i)); return `Saldo: $${S.toFixed(2)}\nInterés mensual: ${(i * 100).toFixed(2)}%\nMeses estimados: ${meses}\nTotal pagado: $${(p * meses).toFixed(2)}`; }),
+  L('c', 'fondo_emergencia', 'emergency', 'Fondo de emergencia', 'Cuánto necesitas para un fondo de emergencia (3-6 meses de gastos).', [I('Gastos mensuales', '1500', '1500'), I('Meses', '6', '6')],
+    (gastos, meses) => `Gastos/mes: $${num(gastos, 1500).toFixed(2)}\nFondo recomendado: $${(num(gastos, 1500) * num(meses, 6)).toFixed(2)}`),
+  L('c', 'sueldo_hora_neto', 'attach_money', 'Sueldo neto por hora', 'Convierte salario mensual neto a precio por hora real.', [I('Neto mensual', '1200', '1200'), I('Horas semanales', '40', '40')],
+    (neto, horas) => { const n = num(neto, 1200); const h = num(horas, 40); return `Neto mensual: $${n.toFixed(2)}\nHora: $${(n / (h * 4.33)).toFixed(2)}`; }),
+  L('c', 'impuesto_venta', 'receipt', 'Impuesto sobre ventas', 'Agrega el impuesto (IVA/VAT) a un precio.', [I('Precio', '100', '100'), I('Impuesto %', '16', '16')],
+    (precio, imp) => { const p = num(precio, 100); const t = num(imp, 16); return `Precio: $${p.toFixed(2)}\nImpuesto (${t}%): $${(p * t / 100).toFixed(2)}\nTotal: $${(p * (1 + t / 100)).toFixed(2)}`; }),
+  L('c', 'margen_ganancia', 'trending_up', 'Margen de ganancia', 'Calcula el margen de beneficio sobre costo y precio.', [I('Costo', '50', '50'), I('Precio venta', '80', '80')],
+    (costo, precio) => { const c = num(costo, 50); const p = num(precio, 80); const margen = ((p - c) / p) * 100; const ganancia = p - c; return `Costo: $${c.toFixed(2)}\nVenta: $${p.toFixed(2)}\nGanancia: $${ganancia.toFixed(2)}\nMargen: ${margen.toFixed(2)}%`; }),
+  L('c', 'punto_muerto', 'balance', 'Punto muerto (break-even)', 'Unidades para cubrir costos fijos y variables.', [I('Costos fijos', '10000', '10000'), I('Precio unidad', '25', '25'), I('Costo variable unidad', '10', '10')],
+    (fijos, precio, costo_var) => { const F = num(fijos, 10000); const P = num(precio, 25); const V = num(costo_var, 10); const unidades = F / (P - V); return `Costos fijos: $${F.toFixed(2)}\nMargen contribución: $${(P - V).toFixed(2)}\nUnidades punto muerto: ${Math.ceil(unidades)}`; }),
+  L('c', 'tir', 'functions', 'TIR simplificada', 'Tasa Interna de Retorno aproximada (2 flujos de caja).', [I('Inversión inicial', '10000', '10000'), I('Flujo año 1', '12000', '12000')],
+    (inv, flujo) => { const I = num(inv, 10000); const F = num(flujo, 12000); const tir = ((F - I) / I) * 100; return `Inversión: $${I.toFixed(2)}\nRetorno año 1: $${F.toFixed(2)}\nTIR aproximada: ${tir.toFixed(2)}%`; }),
+  L('c', 'van', 'functions', 'VAN simplificado', 'Valor Actual Neto con una tasa de descuento.', [I('Inversión inicial', '10000', '10000'), I('Flujo neto anual', '3000', '3000'), I('Años', '5', '5'), I('Tasa descuento %', '8', '8')],
+    (inv, flujo, años, tasa) => { const I = num(inv, 10000); const F = num(flujo, 3000); const n = num(años, 5); const r = num(tasa, 8) / 100; const van = -I + F * ((1 - Math.pow(1 + r, -n)) / r); return `VAN: $${van.toFixed(2)}\n${van > 0 ? '✅ Proyecto viable' : '❌ Proyecto no viable'}`; }),
+  L('c', 'periodo_recuperacion', 'schedule', 'Período de recuperación', 'Cuánto tarda en recuperarse la inversión inicial.', [I('Inversión inicial', '10000', '10000'), I('Flujo anual', '2500', '2500')],
+    (inv, flujo) => `Inversión: $${num(inv, 10000).toFixed(2)}\nFlujo anual: $${num(flujo, 2500).toFixed(2)}\nAños para recuperar: ${(num(inv, 10000) / num(flujo, 2500)).toFixed(2)}`),
+  L('c', 'tipo_cambio_inverso2', 'currency_exchange', 'Tipo de cambio inverso (moneda base)', 'Cuántas unidades de moneda extranjera da 1 unidad de tu moneda.', [I('Tu moneda', 'MXN', 'MXN'), I('Tasa (1 USD = X)', '17', '17')],
+    (moneda, tasa) => `1 ${moneda || 'MXN'} = ${(1 / num(tasa, 17)).toFixed(4)} USD\n1 USD = ${num(tasa, 17)} ${moneda || 'MXN'}`),
+  L('c', 'sueldo_anual', 'account_balance_wallet', 'Sueldo anual bruto', 'Convierte sueldo mensual a anual.', [I('Mensual', '2000', '2000'), I('Pagas extra', '2', '2')],
+    (mensual, extras_pagas) => { const m = num(mensual, 2000); const e = num(extras_pagas, 2); return `Mensual: $${m.toFixed(2)}\nAnual (12 pagas): $${(m * 12).toFixed(2)}\nCon ${e} pagas extra: $${(m * (12 + e)).toFixed(2)}`; }),
+  L('c', 'horas_trabajo_anual', 'work', 'Horas de trabajo al año', 'Calcula horas laborales anuales.', [I('Horas semanales', '40', '40'), I('Semanas al año', '52', '52')],
+    (horas, semanas) => `Horas/semana: ${num(horas, 40)}\nSemanas/año: ${num(semanas, 52)}\nHoras/año: ${(num(horas, 40) * num(semanas, 52))}`),
+  L('c', 'costo_hora_empleado', 'attach_money', 'Costo real por hora de empleado', 'Incluye salario más cargas sociales estimadas (30%).', [I('Salario mensual', '2000', '2000'), I('Horas semanales', '40', '40')],
+    (salario, horas) => { const s = num(salario, 2000); const h = num(horas, 40); const costo_real = s * 1.3; return `Salario mensual: $${s.toFixed(2)}\nCon cargas (30%): $${costo_real.toFixed(2)}\nCosto/hora: $${(costo_real / (h * 4.33)).toFixed(2)}`; }),
+  L('c', 'descuento_por_cantidad', 'sell', 'Descuento por volumen', 'Precio con descuento escalonado por cantidad.', [I('Precio unitario', '10', '10'), I('Cantidad', '100', '100'), O('Escala', 'Ninguna', '5% >50, 10% >100')],
+    (precio, cantidad, escala) => { const p = num(precio, 10); const c = num(cantidad, 100); let desc = 0; if (escala.includes('5%')) { if (c > 50) desc = 5; if (c > 100) desc = 10; } const total = p * c * (1 - desc / 100); return `Cantidad: ${c}\nDescuento: ${desc}%\nTotal: $${total.toFixed(2)}`; }),
+  L('c', 'presupuesto_mensual', 'account_balance', 'Presupuesto mensual (50/30/20)', 'Distribuye ingresos según regla 50% necesidades, 30% gustos, 20% ahorro.', [I('Ingresos netos', '3000', '3000')],
+    ingresos => { const inc = num(ingresos, 3000); return `Ingresos: $${inc.toFixed(2)}\n50% Necesidades: $${(inc * 0.5).toFixed(2)}\n30% Gustos: $${(inc * 0.3).toFixed(2)}\n20% Ahorro: $${(inc * 0.2).toFixed(2)}`; }),
+  L('c', 'costo_vida_ciudad', 'location_city', 'Comparador costo de vida', 'Estimador simple de costo de vida entre ciudades (índice relativo).', [O('Ciudad', 'Madrid', 'Madrid'), O('Ciudad destino', 'Ciudad de México', 'Ciudad de México')],
+    (c1, c2) => { const idx = { 'Madrid': 100, 'Ciudad de México': 70, 'Tokio': 110, 'Nueva York': 130, 'Londres': 105, 'Buenos Aires': 60 }; const i1 = idx[c1] || 100; const i2 = idx[c2] || 100; return `${c1}: índice ${i1}\n${c2}: índice ${i2}\nDiferencia: ${((i2 - i1) / i1 * 100).toFixed(1)}%`; }),
+  L('c', 'interes_compuesto_mensual', 'savings', 'Interés compuesto mensual', 'Capitalización mensual de inversiones.', [I('Capital', '5000', '5000'), I('Tasa anual %', '6', '6'), I('Meses', '12', '12')],
+    (capital, tasa, meses) => { const c = num(capital, 5000); const r = num(tasa, 6) / 100 / 12; const n = num(meses, 12); const m = c * Math.pow(1 + r, n); return `Capital: $${c.toFixed(2)}\nMensual: $${m.toFixed(2)}\nGanancia: $${(m - c).toFixed(2)}`; }),
+  L('c', 'seguro_mensual', 'shield', 'Costo mensual de seguro', 'Prima mensual estimada.', [I('Prima anual', '600', '600'), I('Recargo fraccionado %', '5', '5')],
+    (prima, recargo) => { const p = num(prima, 600); const r = num(recargo, 5); const mensual = (p / 12) * (1 + r / 100); return `Prima anual: $${p.toFixed(2)}\nMensual con recargo: $${mensual.toFixed(2)}`; }),
+  L('c', 'inflacion_acumulada', 'trending_down', 'Inflación acumulada', 'Calcula el poder adquisitivo perdido por inflación.', [I('Monto inicial', '1000', '1000'), I('Inflación anual %', '4', '4'), I('Años', '5', '5')],
+    (monto, infl, años) => { const m = num(monto, 1000); const r = num(infl, 4) / 100; const n = num(años, 5); const futuro = m * Math.pow(1 + r, n); return `Monto inicial: $${m.toFixed(2)}\nDespués de ${n} años: $${futuro.toFixed(2)}\nPérdida poder adquisitivo: $${(futuro - m).toFixed(2)}`; }),
+  L('c', 'dividendos', 'attach_money', 'Dividendos esperados', 'Calcula dividendos anuales por acción y total.', [I('Acciones', '100', '100'), I('Dividendo por acción', '2', '2')],
+    (acciones, div) => `Acciones: ${num(acciones, 100)}\nDividendo/acción: $${num(div, 2)}\nTotal anual: $${(num(acciones, 100) * num(div, 2)).toFixed(2)}`),
+  L('c', 'relacion_precio_beneficio', 'functions', 'Ratio P/B (Precio/Beneficio)', 'Relación precio-beneficio simplificada.', [I('Precio acción', '50', '50'), I('Beneficio por acción', '5', '5')],
+    (precio, beneficio) => `Precio: $${num(precio, 50).toFixed(2)}\nBeneficio/acción: $${num(beneficio, 5).toFixed(2)}\nP/B: ${(num(precio, 50) / num(beneficio, 5)).toFixed(2)}`),
+  L('c', 'tasa_ahorro', 'savings', 'Tasa de ahorro', 'Qué porcentaje de tus ingresos estás ahorrando.', [I('Ingresos', '3000', '3000'), I('Ahorro mensual', '600', '600')],
+    (ingresos, ahorro) => { const inc = num(ingresos, 3000); const ah = num(ahorro, 600); return `Ingresos: $${inc.toFixed(2)}\nAhorro: $${ah.toFixed(2)}\nTasa de ahorro: ${(ah / inc * 100).toFixed(1)}%`; }),
+  L('c', 'costo_oportunidad', 'functions', 'Costo de oportunidad', 'Cuánto dejarías de ganar al no invertir un monto.', [I('Monto', '10000', '10000'), I('Tasa alternativa %', '7', '7'), I('Años', '10', '10')],
+    (monto, tasa, años) => { const m = num(monto, 10000); const r = num(tasa, 7) / 100; const n = num(años, 10); const futuro = m * Math.pow(1 + r, n); return `Monto: $${m.toFixed(2)}\nValor en ${n} años al ${tasa}%: $${futuro.toFixed(2)}\nCosto de oportunidad: $${(futuro - m).toFixed(2)}`; })
+];
+
+const extras10 = [...FUNCS10];
+extras.push(...extras10);
+
+/* ============================================================
+   100 FUNCIONES NUEVAS · Bloque 8 de 4: Salud y bienestar (25)
+   ============================================================ */
+const FUNCS11 = [
+  L('c', 'agua_diaria', 'water_drop', 'Agua diaria recomendada', 'Litros de agua sugeridos según peso.', [I('Peso kg', '70', '70')],
+    p => { const peso = num(p, 70); return `Peso: ${peso} kg\nAgua recomendada: ${(peso * 0.033).toFixed(2)} litros/día`; }),
+  L('c', 'calorias_diarias', 'restaurant', 'Calorías diarias de mantenimiento', 'Calorías para mantener el peso (TMB × factor actividad).', [I('Peso kg', '70'), I('Altura cm', '175'), I('Edad', '30'), O('Sexo', 'Hombre', 'Mujer'), O('Actividad', 'Sedentario', 'Ligero', 'Moderado', 'Activo', 'Muy activo')],
+    (p, a, e, s, act) => { const peso = num(p, 70); const altura = num(a, 175); const edad = num(e, 30); const tmb = s === 'Hombre' ? 88.36 + (13.4 * peso) + (4.8 * altura) - (5.7 * edad) : 447.6 + (9.2 * peso) + (3.1 * altura) - (4.3 * edad); const factores = { 'Sedentario': 1.2, 'Ligero': 1.375, 'Moderado': 1.55, 'Activo': 1.725, 'Muy activo': 1.9 }; const calorias = tmb * (factores[act] || 1.2); return `TMB: ${tmb.toFixed(0)} kcal\nMantenimiento (${act}): ${calorias.toFixed(0)} kcal/día`; }),
+  L('c', 'porcentaje_grasa', 'fitness_center', 'Porcentaje de grasa corporal (estimado)', 'Estimación de grasa corporal (método de la marina de EE. UU.).', [I('Cintura cm', '80'), I('Cuello cm', '35'), I('Altura cm', '175'), O('Sexo', 'Hombre', 'Mujer')],
+    (cintura, cuello, altura, s) => { const c = num(cintura, 80); const cu = num(cuello, 35); const h = num(altura, 175); let grasa; if (s === 'Hombre') grasa = 86.01 * Math.log10(c - cu) - 70.04 * Math.log10(h) + 36.76; else grasa = 163.205 * Math.log10(c + cu - h) - 97.684 * Math.log10(h) - 104.442; return `Grasa estimada: ${grasa.toFixed(1)}%`; }),
+  L('c', 'ritmo_cardiaco_objetivo', 'monitor_heart', 'Ritmo cardíaco objetivo', 'Zonas de entrenamiento por frecuencia cardíaca.', [I('Edad', '30'), I('FC en reposo', '60', '60')],
+    (edad, fcr) => { const fcmax = 220 - num(edad, 30); const reserva = fcmax - num(fcr, 60); return `FC máxima: ${fcmax} bpm\nZona quema grasa (60-70%): ${Math.round(fcr + reserva * 0.6)}-${Math.round(fcr + reserva * 0.7)} bpm\nZona aeróbica (70-80%): ${Math.round(fcr + reserva * 0.7)}-${Math.round(fcr + reserva * 0.8)} bpm\nZona anaeróbica (80-90%): ${Math.round(fcr + reserva * 0.8)}-${Math.round(fcr + reserva * 0.9)} bpm`; }),
+  L('c', 'calorias_quemadas_caminando', 'walk', 'Calorías quemadas caminando', 'Estimación de calorías por caminata.', [I('Peso kg', '70', '70'), I('Distancia km', '5', '5'), I('Tiempo min', '60', '60')],
+    (peso, distancia, tiempo) => { const met = 3.5; const calorias = (met * 3.5 * num(peso, 70) / 200) * (num(tiempo, 60)); return `Peso: ${num(peso, 70)} kg\nDistancia: ${num(distancia, 5)} km\nTiempo: ${num(tiempo, 60)} min\nCalorías: ${calorias.toFixed(0)} kcal`; }),
+  L('c', 'calorias_quemadas_corriendo', 'directions_run', 'Calorías quemadas corriendo', 'Estimación de calorías al correr.', [I('Peso kg', '70', '70'), I('Distancia km', '5', '5')],
+    (peso, distancia) => { const calorias = num(peso, 70) * num(distancia, 5) * 1.036; return `Peso: ${num(peso, 70)} kg\nDistancia: ${num(distancia, 5)} km\nCalorías: ${calorias.toFixed(0)} kcal`; }),
+  L('c', 'macros', 'restaurant', 'Macronutrientes (proteína, carbohidratos, grasas)', 'Distribución de macros para una dieta.', [I('Calorías totales', '2000', '2000'), O('Objetivo', 'Mantenimiento', 'Ganar músculo', 'Perder grasa')],
+    (cal, obj) => { const c = num(cal, 2000); let prot, carb, grasa; if (obj === 'Ganar músculo') { prot = c * 0.3 / 4; carb = c * 0.4 / 4; grasa = c * 0.3 / 9; } else if (obj === 'Perder grasa') { prot = c * 0.4 / 4; carb = c * 0.3 / 4; grasa = c * 0.3 / 9; } else { prot = c * 0.25 / 4; carb = c * 0.45 / 4; grasa = c * 0.3 / 9; } return `Proteína: ${prot.toFixed(0)} g\nCarbohidratos: ${carb.toFixed(0)} g\nGrasas: ${grasa.toFixed(0)} g`; }),
+  L('c', 'agua_entreno', 'sports', 'Agua antes/durante/después del entrenamiento', 'Cantidad de agua sugerida alrededor del ejercicio.', [I('Peso kg', '70', '70'), I('Minutos de ejercicio', '60', '60')],
+    (peso, min) => { const antes = Math.round(num(peso, 70) * 0.015); const durante = Math.round(num(min, 60) * 0.15); const despues = Math.round(num(peso, 70) * 0.02); return `Antes: ${antes} ml\nDurante: ${durante} ml\nDespués: ${despues} ml\nTotal: ${antes + durante + despues} ml`; }),
+  L('c', 'sueño_horas', 'bedtime', 'Horas de sueño recomendadas', 'Horas de sueño según edad.', [O('Edad', 'Adulto (18-64)', 'Adulto (18-64)', 'Adolescente (14-17)', 'Niño (6-13)', 'Adulto mayor (65+)')],
+    edad => { const h = { 'Adulto (18-64)': '7-9', 'Adolescente (14-17)': '8-10', 'Niño (6-13)': '9-11', 'Adulto mayor (65+)': '7-8' }[edad || 'Adulto (18-64)']; return `${edad || 'Adulto (18-64)'}: ${h} horas`; }),
+  L('c', 'pasos_a_km', 'walk', 'Pasos a kilómetros', 'Convierte pasos a distancia aproximada.', [I('Pasos', '10000', '10000')],
+    pasos => { const km = num(pasos, 10000) * 0.000762; return `${num(pasos, 10000).toLocaleString('es')} pasos ≈ ${km.toFixed(2)} km`; }),
+  L('c', 'km_a_pasos', 'walk', 'Kilómetros a pasos', 'Convierte kilómetros a pasos aproximados.', [I('Kilómetros', '5', '5')],
+    km => { const pasos = num(km, 5) / 0.000762; return `${num(km, 5)} km ≈ ${pasos.toLocaleString('es', { maximumFractionDigits: 0 })} pasos`; }),
+  L('c', 'imc_adelgazar', 'monitor_weight', 'Peso para IMC objetivo', 'Cuánto pesar para alcanzar un IMC deseado.', [I('Altura cm', '170', '170'), I('IMC objetivo', '22', '22')],
+    (altura, imc) => { const h = num(altura, 170) / 100; const peso = num(imc, 22) * h * h; return `Altura: ${num(altura, 170)} cm\nIMC objetivo: ${num(imc, 22)}\nPeso necesario: ${peso.toFixed(1)} kg`; }),
+  L('c', 'grasa_corporal_estimada', 'fitness_center', 'Peso de grasa corporal', 'Cuánto de tu peso es grasa según porcentaje.', [I('Peso kg', '70', '70'), I('% grasa', '20', '20')],
+    (peso, grasa) => { const p = num(peso, 70); const g = num(grasa, 20); return `Peso: ${p} kg\n% Grasa: ${g}%\nPeso grasa: ${(p * g / 100).toFixed(1)} kg\nPeso magro: ${(p * (1 - g / 100)).toFixed(1)} kg`; }),
+  L('c', 'ritmo_carrera', 'directions_run', 'Ritmo de carrera (min/km)', 'Calcula tu ritmo promedio por kilómetro.', [I('Tiempo min', '30', '30'), I('Distancia km', '5', '5')],
+    (tiempo, distancia) => { const t = num(tiempo, 30); const d = num(distancia, 5); const ritmo = t / d; const min = Math.floor(ritmo); const seg = Math.round((ritmo - min) * 60); return `Tiempo: ${t} min\nDistancia: ${d} km\nRitmo: ${min}:${seg.toString().padStart(2, '0')} min/km`; }),
+  L('c', 'velocidad_carrera', 'directions_run', 'Velocidad de carrera (km/h)', 'Calcula tu velocidad promedio.', [I('Distancia km', '10', '10'), I('Tiempo min', '50', '50')],
+    (distancia, tiempo) => { const d = num(distancia, 10); const t = num(tiempo, 50); return `Velocidad: ${(d / (t / 60)).toFixed(2)} km/h`; }),
+  L('c', 'porcentaje_cambio_peso', 'trending_down', 'Porcentaje de cambio de peso', 'Cuánto has subido o bajado de peso porcentualmente.', [I('Peso inicial', '80', '80'), I('Peso actual', '75', '75')],
+    (inicial, actual) => { const ini = num(inicial, 80); const act = num(actual, 75); const cambio = ((act - ini) / ini) * 100; return `Peso inicial: ${ini} kg\nPeso actual: ${act} kg\nCambio: ${cambio.toFixed(2)}% ${cambio < 0 ? '(bajaste)' : 'subiste'}`; }),
+  L('c', 'dosis_medicamento', 'medication', 'Dosis por peso (mg/kg)', 'Calcula dosis de medicamento según peso corporal.', [I('Peso kg', '70', '70'), I('Dosis mg/kg', '10', '10')],
+    (peso, dosis) => `Peso: ${num(peso, 70)} kg\nDosis: ${num(dosis, 10)} mg/kg\nTotal: ${num(peso, 70) * num(dosis, 10)} mg`),
+  L('c', 'tiempo_recuperacion_musculo', 'fitness_center', 'Tiempo de recuperación muscular', 'Horas sugeridas de descanso entre entrenos del mismo grupo.', [O('Intensidad', 'Baja', 'Media', 'Alta')],
+    int => { const h = { 'Baja': 24, 'Media': 48, 'Alta': 72 }[int || 'Media']; return `Intensidad: ${int || 'Media'}\nDescanso recomendado: ${h} horas`; }),
+  L('c', 'frecuencia_entreno', 'fitness_center', 'Frecuencia de entrenamiento', 'Días sugeridos por grupo muscular.', [O('Nivel', 'Principiante', 'Intermedio', 'Avanzado')],
+    niv => { const d = { 'Principiante': 3, 'Intermedio': 4, 'Avanzado': 5 }[niv || 'Principiante']; return `Nivel: ${niv || 'Principiante'}\nDías de entreno: ${d}/semana`; }),
+  L('c', 'calorias_en_ayunas', 'restaurant', 'Calorías en ayunas (TMB)', 'Calorías que quemas solo por existir (sin moverte).', [I('Peso kg', '70'), I('Altura cm', '175'), I('Edad', '30'), O('Sexo', 'Hombre', 'Mujer')],
+    (p, a, e, s) => { const peso = num(p, 70); const altura = num(a, 175); const edad = num(e, 30); const tmb = s === 'Hombre' ? 88.36 + (13.4 * peso) + (4.8 * altura) - (5.7 * edad) : 447.6 + (9.2 * peso) + (3.1 * altura) - (4.3 * edad); return `TMB: ${tmb.toFixed(0)} kcal/día`; }),
+  L('c', 'peso_ideal_robinson', 'monitor_weight', 'Peso ideal (fórmula Robinson)', 'Peso ideal según fórmula de Robinson.', [I('Altura cm', '170', '170'), O('Sexo', 'Hombre', 'Mujer')],
+    (altura, s) => { const pulgadas = num(altura, 170) / 2.54; const base = s === 'Hombre' ? 52 : 49; const extra = pulgadas > 60 ? (pulgadas - 60) * 1.9 : 0; return `Peso ideal: ${(base + extra).toFixed(1)} kg`; }),
+  L('c', 'peso_ideal_miller', 'monitor_weight', 'Peso ideal (fórmula Miller)', 'Peso ideal según fórmula de Miller.', [I('Altura cm', '170', '170'), O('Sexo', 'Hombre', 'Mujer')],
+    (altura, s) => { const pulgadas = num(altura, 170) / 2.54; const base = s === 'Hombre' ? 56.2 : 53.1; const extra = pulgadas > 60 ? (pulgadas - 60) * 1.41 : 0; return `Peso ideal: ${(base + extra).toFixed(1)} kg`; }),
+  L('c', 'ritmo_respiracion', 'self_improvement', 'Ritmo de respiración', 'Ejercicio de respiración 4-7-8.', [],
+    () => `Inhala: 4 segundos\nMantén: 7 segundos\nExhala: 8 segundos\nRepite 4 ciclos`)
+];
+
+const extras11 = [...FUNCS11];
+extras.push(...extras11);
 const extras2 = [...APIS2, ...FUNCS2];
 extras.push(...extras2);
 Object.assign(GN, { h: 'Texto avanzado', j: 'Juegos y dinámicas', k: 'Desarrollo y utilidades', n: 'Matemáticas y fechas', p: 'Clima, espacio y mundo (API)', r: 'Libros, cocina y arte (API)' });
